@@ -32,8 +32,8 @@ SCENES=[('kitchen',0,8),('street',8,8),('fridge',16,8),('tap',24,8),('phone',32,
 #        file, scene start + offset, caption chunks (start,end in voice file, text)
 VO=[(1,8.7,((0,1.45,'Traffic lights go dark.'),(1.5,3.3,'Every street becomes a guess.'))),
     (2,16.6,((0,2.0,'Your fridge has about 4 hours.'),(2.3,3.2,'After that...'),(3.35,5.0,'the food starts to turn.'))),
-    (3,24.6,((0,1.15,'Then the pumps stop.'),(1.35,2.3,'The tap slows...'),(2.4,3.9,'to one last drop.'))),
-    (4,32.8,((0,.75,'No towers.'),(.8,1.5,'No signal.'),(1.65,2.6,'3 percent...'),(2.78,3.7,'then nothing.'))),
+    (3,26.0,((0,1.15,'Then the pumps stop.'),(1.35,2.3,'The tap slows...'),(2.4,3.9,'to one last drop.'))),
+    (4,32.2,((0,.75,'No towers.'),(.8,1.5,'No signal.'),(1.65,2.6,'3 percent...'),(2.78,3.7,'then nothing.'))),
     (5,40.9,((0,2.25,'With no heating, the cold moves in.'),(2.5,4.36,'Now you can see your own breath.'))),
     (6,50.6,((0,.85,'But look up.'),(1.0,2.55,'For the first time in your life...'),(2.78,4.83,'the whole city can see the stars.'))),
     (7,57.3,())]
