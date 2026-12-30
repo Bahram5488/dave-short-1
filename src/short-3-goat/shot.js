@@ -1,0 +1,4 @@
+const {chromium}=require('playwright'),fs=require('fs');(async()=>{const b=await chromium.launch();const a=process.argv.slice(2);const full=a[0]=='all';const N=Math.round(32.6*30);
+const list=full?[...Array(N).keys()].map(i=>[i/30,`fr/${String(i).padStart(4,'0')}.jpg`]):a.map(t=>[+t,`pv_${(+t).toFixed(2).padStart(5,'0')}.jpg`]);const K=full?4:3;
+await Promise.all([...Array(K).keys()].map(async k=>{const p=await b.newPage({viewport:{width:1080,height:1920}});p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('file://'+__dirname+'/goat.html');await p.evaluate(()=>ready);
+for(let i=k;i<list.length;i+=K){const d=await p.evaluate(t=>{seek(t);return document.getElementById('c').toDataURL('image/jpeg',.95)},list[i][0]);fs.writeFileSync(list[i][1],Buffer.from(d.split(',')[1],'base64'))}}));await b.close()})()
