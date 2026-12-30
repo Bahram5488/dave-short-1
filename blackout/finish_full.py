@@ -28,15 +28,15 @@ def clip(name,fr,n,dst):
     print(name,'rendered',len(have),'held',held)
     dn='hqdn3d=1:1:2:2' if name=='stars' else 'hqdn3d=2:2:5:5' if name in('tap','candle') else 'hqdn3d=3:3:9:9'
     run('-framerate','24','-i',f'{wk}/seq/%04d.png','-vf',f'{dn},scale=1080:1920:flags=lanczos,unsharp=5:5:0.4,noise=alls=3:allf=t,vignette=PI/6,format=yuv420p','-c:v','libx264','-crf','17','-preset','medium','-threads','2',f'{dst}/{name}.mp4')
-# name, first frame used; clips play at 30 fps (rendered for 24), so motion is 25% faster
-SCENES=[('kitchen',1),('street',1),('fridge',1),('tap',23),('phone',13),('candle',1),('stars',1)]
-FPS=30
+# name, first frame used (chosen so the key moment lands on its word)
+SCENES=[('kitchen',1),('street',15),('fridge',25),('tap',32),('phone',16),('candle',8),('stars',20)]
+FPS=24; GAP=.35   # breath between scenes
 def final(cl,wk,out):
     import json
     os.makedirs(wk,exist_ok=True); R=48000; V=json.load(open(f'{here}/voice/words.json')); rng=np.random.default_rng(5)
-    dur=[round((V[i]['dur']+.12)*FPS)/FPS for i in range(6)]; dur.append(round((V[6]['dur']+.12+V[7]['dur']+.9)*FPS)/FPS)
+    dur=[round((V[i]['dur']+GAP)*FPS)/FPS for i in range(6)]; dur.append(round((V[6]['dur']+GAP+V[7]['dur']+1.1)*FPS)/FPS)
     st=[sum(dur[:i]) for i in range(7)]; T=sum(dur); N=int(T*R); t=np.arange(N)/R; F=lambda s,f: st[s]+(f-SCENES[s][1])/FPS; E=lambda s: st[s]+dur[s]
-    follow=st[6]+V[6]['dur']+.12; voice_at=st+[follow]
+    follow=st[6]+V[6]['dur']+GAP; voice_at=st+[follow]
     def load(p): return np.frombuffer(sp.run(['ffmpeg','-v','error','-i',p,'-ac','1','-ar',str(R),'-f','f32le','-'],capture_output=True,check=True).stdout,np.float32).astype(float)
     def flt(x,lo,hi):
         X=np.fft.rfft(x); f=np.fft.rfftfreq(len(x),1/R)+1e-6; return np.fft.irfft(X/(1+(f/hi)**4)/(1+(lo/f)**4),len(x))
@@ -79,7 +79,7 @@ def final(cl,wk,out):
             g.append((s,e_,x)); txt=' '.join(y[2] for y in g); nx=ww[z+1][2] if z+1<len(ww) else ''
             if x[-1] in '.,' or ((len(g)==4 or len(txt)>17) and not (nx and nx[-1] in '.,' and len(txt+nx)<=22)): caps.append([voice_at[i]+g[0][0],voice_at[i]+g[-1][1]+.05,' '.join(y[2] for y in g).rstrip(',')]); g=[]
         if g: caps.append([voice_at[i]+g[0][0],voice_at[i]+g[-1][1]+.05,' '.join(y[2] for y in g)])
-    for a,b in zip(caps,caps[1:]): a[1]=b[0]
+    for a,b in zip(caps,caps[1:]): a[1]=b[0] if b[0]-a[1]<.3 else a[1]+.15
     caps[-1][1]=follow
     ts=lambda s:f'0:{int(s//60):02d}:{s%60:05.2f}'; ev=''.join(f"Dialogue: 0,{ts(a)},{ts(b)},D,{{\\fscx88\\fscy88\\t(0,80,\\fscx100\\fscy100)}}{x}\n" for a,b,x in caps)
     for l,x in ((1,r'{\an5\pos(540,850)\bord0\shad0\1c&H4A9BFF&\fad(150,0)\fscx85\fscy85\t(0,200,\fscx100\fscy100)\p1}m 120 0 l 640 0 b 760 0 760 180 640 180 l 120 180 b 0 180 0 0 120 0'),(2,r'{\an5\pos(540,850)\bord0\shad0\1c&H101010&\fs112\fad(150,0)}FOLLOW'),(2,r'{\an5\pos(540,1020)\fs76\fad(250,0)}for more')): ev+=f"Dialogue: {l},{ts(follow)},{ts(T)},D,{x}\n"

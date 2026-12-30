@@ -9,16 +9,16 @@ L=["It's nine forty-seven, you're at home, and then the power dies. Not just you
 "But look up. With every light gone, the whole city can finally see the stars.","Follow for more."]
 R=48000; os.makedirs('voice',exist_ok=True); W=[]
 for i,x in enumerate(L):
-    b=json.dumps({'text':x,'model_id':'eleven_multilingual_v2','previous_text':L[i-1] if i else None,'voice_settings':{'stability':.45,'similarity_boost':.8,'style':.25,'speed':1.08}})
+    b=json.dumps({'text':x,'model_id':'eleven_multilingual_v2','previous_text':L[i-1] if i else None,'voice_settings':{'stability':.45,'similarity_boost':.8,'style':.25,'speed':0.96}})
     d=json.loads(sp.run(['curl','-sS','-m','60','-X','POST','https://api.elevenlabs.io/v1/text-to-speech/JBFqnCBsd6RMkjVDRZzb/with-timestamps?output_format=mp3_44100_128','-H','Content-Type: application/json','-d',b],capture_output=True,check=True).stdout)
     if 'audio_base64' not in d: raise SystemExit(str(d)[:400])
     a=np.frombuffer(sp.run(['ffmpeg','-v','error','-i','-','-ac','1','-ar',str(R),'-f','f32le','-'],input=base64.b64decode(d['audio_base64']),capture_output=True,check=True).stdout,np.float32)
     h=480; n=len(a)//h; e=np.sqrt((a[:n*h].reshape(n,h)**2).mean(1)); q=e<.02*e.max()*1.5; keep=np.ones(n,bool); k=0
-    while k<n:                                       # shorten every silence to 0.10 s, ends to 0.03 s
+    while k<n:                                       # shorten every silence to 0.28 s, ends to 0.03 s
         if not q[k]: k+=1; continue
         j=k
         while j<n and q[j]: j+=1
-        m=3 if k==0 or j==n else 10
+        m=3 if k==0 or j==n else 28
         if j-k>m:
             if k==0: keep[:j-m]=False
             else: keep[k+m//2:j-(m-m//2 if j<n else 0)]=False
