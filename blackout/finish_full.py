@@ -1,4 +1,4 @@
-"""Assemble the full 60 s video.
+"""Assemble the full video. Narration comes from voice.py; scene lengths follow it.
 python finish_full.py clip SCENE FRAMEDIR NFRAMES CLIPDIR   -> graded 1080x1920 clip, no text
 python finish_full.py final CLIPDIR WORKDIR OUT.mp4         -> joins clips, adds sound, captions, follow card"""
 import sys, os, subprocess as sp, numpy as np, wave
@@ -28,58 +28,64 @@ def clip(name,fr,n,dst):
     print(name,'rendered',len(have),'held',held)
     dn='hqdn3d=1:1:2:2' if name=='stars' else 'hqdn3d=2:2:5:5' if name in('tap','candle') else 'hqdn3d=3:3:9:9'
     run('-framerate','24','-i',f'{wk}/seq/%04d.png','-vf',f'{dn},scale=1080:1920:flags=lanczos,unsharp=5:5:0.4,noise=alls=3:allf=t,vignette=PI/6,format=yuv420p','-c:v','libx264','-crf','17','-preset','medium','-threads','2',f'{dst}/{name}.mp4')
-SCENES=[('kitchen',0,8),('street',8,8),('fridge',16,8),('tap',24,8),('phone',32,8),('candle',40,10),('stars',50,10)]
-#        file, scene start + offset, caption chunks (start,end in voice file, text)
-VO=[(1,8.7,((0,1.45,'Traffic lights go dark.'),(1.5,3.3,'Every street becomes a guess.'))),
-    (2,16.6,((0,2.0,'Your fridge has about 4 hours.'),(2.3,3.2,'After that...'),(3.35,5.0,'the food starts to turn.'))),
-    (3,26.0,((0,1.15,'Then the pumps stop.'),(1.35,2.3,'The tap slows...'),(2.4,3.9,'to one last drop.'))),
-    (4,32.2,((0,.75,'No towers.'),(.8,1.5,'No signal.'),(1.65,2.6,'3 percent...'),(2.78,3.7,'then nothing.'))),
-    (5,40.9,((0,2.25,'With no heating, the cold moves in.'),(2.5,4.36,'Now you can see your own breath.'))),
-    (6,50.6,((0,.85,'But look up.'),(1.0,2.55,'For the first time in your life...'),(2.78,4.83,'the whole city can see the stars.'))),
-    (7,57.3,())]
+# name, first frame used; clips play at 30 fps (rendered for 24), so motion is 25% faster
+SCENES=[('kitchen',1),('street',1),('fridge',1),('tap',23),('phone',13),('candle',1),('stars',1)]
+FPS=30
 def final(cl,wk,out):
-    os.makedirs(wk,exist_ok=True); R=48000; T=60; N=R*T; t=np.arange(N)/R; rng=np.random.default_rng(5)
+    import json
+    os.makedirs(wk,exist_ok=True); R=48000; V=json.load(open(f'{here}/voice/words.json')); rng=np.random.default_rng(5)
+    dur=[round((V[i]['dur']+.12)*FPS)/FPS for i in range(6)]; dur.append(round((V[6]['dur']+.12+V[7]['dur']+.9)*FPS)/FPS)
+    st=[sum(dur[:i]) for i in range(7)]; T=sum(dur); N=int(T*R); t=np.arange(N)/R; F=lambda s,f: st[s]+(f-SCENES[s][1])/FPS; E=lambda s: st[s]+dur[s]
+    follow=st[6]+V[6]['dur']+.12; voice_at=st+[follow]
     def load(p): return np.frombuffer(sp.run(['ffmpeg','-v','error','-i',p,'-ac','1','-ar',str(R),'-f','f32le','-'],capture_output=True,check=True).stdout,np.float32).astype(float)
     def flt(x,lo,hi):
         X=np.fft.rfft(x); f=np.fft.rfftfreq(len(x),1/R)+1e-6; return np.fft.irfft(X/(1+(f/hi)**4)/(1+(lo/f)**4),len(x))
-    env=lambda pts: np.interp(t,*zip(*pts))
-    mix=np.zeros(N)
-    def put(x,at,g=1): i=int(at*R); x=x[:N-i]; mix[i:i+len(x)]+=x*g
-    tt=lambda d: np.arange(int(d*R))/R
+    env=lambda *p: np.interp(t,*zip(*p)); mix=np.zeros(N); tt=lambda d: np.arange(int(d*R))/R
+    def put(x,at,g=1): i=int(at*R); x=x[:max(0,N-i)]; mix[i:i+len(x)]+=x*g
     ns=lambda lo,hi: (lambda x:x/x.std())(flt(rng.normal(size=N),lo,hi))
-    k=load(f'{here}/blackout-teaser.mp4')[:8*R].copy(); k[-R//5:]*=np.linspace(1,.0,R//5); put(k,0)
-    # beds
-    mix+=ns(60,420)*.02*env([(0,0),(7.8,0),(8.2,1),(15.8,1),(16.2,.25),(39.8,.35),(40.3,.7),(50,.7),(50.6,1),(60,.8)])
-    mix+=sum(np.sin(2*np.pi*f*t+f)*(1+.2*np.sin(t*.7+f)) for f in(55,82.4,110.3))*.02*env([(0,0),(7.8,0),(8.3,1),(50,1),(51,.6),(60,.6)])
-    mix+=sum(np.sin(2*np.pi*f*t+f)*(1+.35*np.sin(t*(.5+i*.13)+i)) for i,f in enumerate((220,277.2,329.6,440,554.4,659.3)))*.013*env([(0,0),(50.5,0),(54,1),(59,1),(60,0)])
     def boom(at,g=.5): u=tt(1.6); put(np.sin(2*np.pi*(38*u+11*(1-np.exp(-u*4))))*np.exp(-u*2.6),at,g)
-    def drip(at,g=.3): u=tt(.35); put(np.sin(2*np.pi*(950*u+900*u*u*4))*np.exp(-u*26)+.4*np.sin(2*np.pi*2300*u)*np.exp(-u*60),at,g); put(np.sin(2*np.pi*(950*u+900*u*u*4))*np.exp(-u*20),at+.13,g*.25)
+    def drip(at,g=.3): u=tt(.35); w=2*np.pi*(950*u+3600*u*u); put(np.sin(w)*np.exp(-u*26)+.4*np.sin(2*np.pi*2300*u)*np.exp(-u*60),at,g); put(np.sin(w)*np.exp(-u*20),at+.13,g*.25)
     def click(at,g=.5): u=tt(.08); put(rng.normal(size=len(u))*np.exp(-u*160),at,g)
-    for s in(16,24,32,40): boom(s,.28)
-    # street: signals drop out, engines approach
-    mix+=np.sin(2*np.pi*120*t)*.02*env([(0,0),(7.95,0),(8.05,1),(9.6,1),(9.7,0),(60,0)]); click(9.63,.35); boom(9.65,.5)
-    eng=ns(35,170)*(1+.4*np.sin(2*np.pi*27*t)); mix+=eng*.05*env([(0,0),(8,0),(9,.3),(15.6,1.2),(16.05,0),(60,0)]); mix+=ns(500,2600)*.012*env([(0,0),(8,0),(10,.3),(15.6,1),(16.05,0),(60,0)])
-    # fridge: torch click, slow drips
-    click(16.15,.3); [drip(a,.16) for a in(17.9,19.4,20.6,22.1,23.2)]
-    # tap: stream hiss thins, then single drops (frames 128 and 164 release, ~7 frames to land)
-    mix+=ns(900,6500)*.045*env([(0,0),(23.95,0),(24.05,1),(25,1),(27.6,.25),(28.7,0),(60,0)])*(1+.25*np.sin(2*np.pi*9*t)*env([(0,0),(25,0),(28,1),(60,1)])); drip(24+134/24,.42); drip(24+170/24,.42)
-    # phone: battery warnings, shutdown
     def beep(at,fs,g=.1):
         for i,f in enumerate(fs): u=tt(.16); put(np.sin(2*np.pi*f*u)*np.minimum(1,u*200)*np.exp(-u*14),at+i*.13,g)
-    beep(32+61/24,(880,660)); beep(32+99/24,(880,660)); beep(32+126/24,(784,587,440),.12); boom(32+150/24,.45)
-    # candles: crackle and breath
-    for a in rng.uniform(40.1,49.8,60): click(a,rng.uniform(.02,.10))
-    for i in range(3): a=40+(16+74*i)/24; mix+=ns(700,3200)*.035*env([(0,0),(a,0),(a+.35,1),(a+1.3,0),(60,0)] if a>0 else [(0,0)])
-    # voice, ducking everything else
+    # kitchen: hum follows the lamp flicker, then power-down
+    pw=np.ones(N)
+    for f,v in ((56,.35),(57,.9),(59,.12),(60,.5),(61,1),(66,.2),(67,.7),(68,.05),(69,.55),(70,.25),(71,.06),(72,0)): pw[int(F(0,f)*R):]=v
+    pw=flt(pw,0,60); mix+=sum(a*np.sin(2*np.pi*60*k*t+k) for k,a in((1,.5),(2,1),(3,.3),(4,.35),(6,.15)))*.035*pw
+    mix+=ns(800,5000)*(np.sin(2*np.pi*120*t)>.6)*.05*pw*((t>F(0,55))&(t<F(0,72))); boom(F(0,71),.6); click(F(0,71),.5)
+    for f in(80,90,100,110,118): boom(F(0,f),.13)
+    # beds
+    d0=F(0,72); mix+=ns(60,420)*.02*env((0,0),(d0,0),(d0+1,1),(E(1),1),(E(1)+.2,.3),(E(3),.35),(st[5]+.2,.7),(T,.8))
+    mix+=sum(np.sin(2*np.pi*f*t+f)*(1+.2*np.sin(t*.7+f)) for f in(55,82.4,110.3))*.022*env((0,0),(d0,0),(d0+.8,1),(st[6],1),(st[6]+.6,.6),(T,.6))
+    mix+=sum(np.sin(2*np.pi*f*t+f)*(1+.35*np.sin(t*(.5+i*.13)+i)) for i,f in enumerate((220,277.2,329.6,440,554.4,659.3)))*.014*env((0,0),(st[6],0),(st[6]+1.8,1),(T-.5,1),(T,0))
+    for i in range(1,7): boom(st[i],.24)
+    off=F(1,43); mix+=np.sin(2*np.pi*120*t)*.02*env((0,0),(st[1]-.02,0),(st[1]+.02,1),(off,1),(off+.04,0),(T,0)); click(off,.35); boom(off,.45)
+    en=env((0,0),(st[1],0),(st[1]+.8,.4),(E(1)-.1,1.2),(E(1)+.05,0),(T,0)); mix+=ns(35,170)*(1+.4*np.sin(2*np.pi*27*t))*.05*en+ns(500,2600)*.011*en
+    click(st[2]+.12,.3); [drip(st[2]+a,.15) for a in(1.3,2.4,3.3,4.3,5.0)]
+    mix+=ns(900,6500)*.045*env((0,0),(st[3]-.03,0),(st[3]+.03,1),(F(3,45),1),(F(3,90),.25),(F(3,112),0),(T,0)); drip(F(3,135),.5)
+    beep(F(4,62),(880,660)); beep(F(4,100),(880,660)); beep(F(4,126),(784,587,440),.12); boom(F(4,150),.45)
+    for a in rng.uniform(st[5],E(5),32): click(a,rng.uniform(.02,.10))
+    for f in(16,90): a=F(5,f); mix+=ns(700,3200)*.03*env((0,0),(a,0),(a+.3,1),(a+1.1,0),(T,0))
     vo=np.zeros(N)
-    for i,at,_ in VO: v=load(f'{here}/vo_{i}.mp3'); v*=.62/np.abs(v).max(); j=int(at*R); v=v[:N-j]; vo[j:j+len(v)]+=v
-    e=flt(np.abs(vo),0.0001,6); mix=mix*(1-.45*np.clip(e/.08,0,1))+vo; mix[-R//2:]*=np.linspace(1,0,R//2); mix=np.tanh(mix*1.15)*.92
+    for i,at in enumerate(voice_at): v=load(f'{here}/voice/{i}.wav')*.68; j=int(at*R); v=v[:N-j]; vo[j:j+len(v)]+=v
+    e=flt(np.abs(vo),0,6); mix=mix*(1-.45*np.clip(e/.08,0,1))+vo; q=int(.35*R); mix[-q:]*=np.linspace(1,0,q); mix=np.tanh(mix*1.15)*.92
     w=wave.open(f'{wk}/full.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(R); w.writeframes((mix*32767).astype('<i2').tobytes()); w.close()
-    ts=lambda s:f'0:{int(s//60):02d}:{s%60:05.2f}'
-    caps=[(.45,2.2,'Tonight, at 9:47...'),(3.0,4.1,'the power goes out.'),(4.25,5.5,'Not just your house.'),(5.8,7.6,'EVERYWHERE.')]+[(at+a,at+b+.1,x) for _,at,c in VO for a,b,x in c]
-    ev=''.join(f"Dialogue: 0,{ts(a)},{ts(b)},D,{{\\fad(90,90)}}{x}\n" for a,b,x in caps)
-    for l,x in ((1,r'{\an5\pos(540,850)\bord0\shad0\1c&H4A9BFF&\fad(300,0)\fscx85\fscy85\t(0,300,\fscx100\fscy100)\p1}m 120 0 l 640 0 b 760 0 760 180 640 180 l 120 180 b 0 180 0 0 120 0'),(2,r'{\an5\pos(540,850)\bord0\shad0\1c&H101010&\fs112\fad(300,0)}FOLLOW'),(2,r'{\an5\pos(540,1020)\fs76\fad(500,0)}for more')): ev+=f"Dialogue: {l},{ts(57)},{ts(60)},D,{x}\n"
-    open(f'{wk}/full.ass','w').write("[Script Info]\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 0\n[V4+ Styles]\nFormat: Name,Fontname,Fontsize,PrimaryColour,OutlineColour,BackColour,Bold,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV\nStyle: D,Inter,74,&H00FFFFFF,&H40000000,&H80000000,1,1,3,3,2,110,110,430\n[Events]\nFormat: Layer,Start,End,Style,Text\n"+ev)
-    ins=[x for n,_,_ in SCENES for x in('-i',f'{cl}/{n}.mp4')]; m=len(SCENES)
-    run(*ins,'-i',f'{wk}/full.wav','-filter_complex',''.join(f'[{i}:v]' for i in range(m))+f'concat=n={m}:v=1:a=0,fade=t=out:st=59.6:d=0.4,ass={wk}/full.ass,format=yuv420p[v]','-map','[v]','-map',f'{m}:a','-c:v','libx264','-crf','19','-preset','medium','-c:a','aac','-b:a','192k','-movflags','+faststart',out)
+    # captions: up to 4 words, broken at punctuation, each held until the next
+    caps=[]
+    for i in range(7):
+        g=[]
+        ww=V[i]['words']
+        for z,(s,e_,x) in enumerate(ww):
+            g.append((s,e_,x)); txt=' '.join(y[2] for y in g); nx=ww[z+1][2] if z+1<len(ww) else ''
+            if x[-1] in '.,' or ((len(g)==4 or len(txt)>17) and not (nx and nx[-1] in '.,' and len(txt+nx)<=22)): caps.append([voice_at[i]+g[0][0],voice_at[i]+g[-1][1]+.05,' '.join(y[2] for y in g).rstrip(',')]); g=[]
+        if g: caps.append([voice_at[i]+g[0][0],voice_at[i]+g[-1][1]+.05,' '.join(y[2] for y in g)])
+    for a,b in zip(caps,caps[1:]): a[1]=b[0]
+    caps[-1][1]=follow
+    ts=lambda s:f'0:{int(s//60):02d}:{s%60:05.2f}'; ev=''.join(f"Dialogue: 0,{ts(a)},{ts(b)},D,{{\\fscx88\\fscy88\\t(0,80,\\fscx100\\fscy100)}}{x}\n" for a,b,x in caps)
+    for l,x in ((1,r'{\an5\pos(540,850)\bord0\shad0\1c&H4A9BFF&\fad(150,0)\fscx85\fscy85\t(0,200,\fscx100\fscy100)\p1}m 120 0 l 640 0 b 760 0 760 180 640 180 l 120 180 b 0 180 0 0 120 0'),(2,r'{\an5\pos(540,850)\bord0\shad0\1c&H101010&\fs112\fad(150,0)}FOLLOW'),(2,r'{\an5\pos(540,1020)\fs76\fad(250,0)}for more')): ev+=f"Dialogue: {l},{ts(follow)},{ts(T)},D,{x}\n"
+    open(f'{wk}/full.ass','w').write("[Script Info]\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 0\n[V4+ Styles]\nFormat: Name,Fontname,Fontsize,PrimaryColour,OutlineColour,BackColour,Bold,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV\nStyle: D,Inter,82,&H00FFFFFF,&H40000000,&H80000000,1,1,4,3,2,110,110,430\n[Events]\nFormat: Layer,Start,End,Style,Text\n"+ev)
+    ins=[x for n,_ in SCENES for x in('-i',f'{cl}/{n}.mp4')]; m=len(SCENES)
+    fc=''.join(f'[{i}:v]trim=start_frame={a-1}:end_frame={a-1+round(dur[i]*FPS)},settb=1/{FPS},setpts=N,fps={FPS}[c{i}];' for i,(_,a) in enumerate(SCENES))+''.join(f'[c{i}]' for i in range(m))
+    run(*ins,'-i',f'{wk}/full.wav','-filter_complex',fc+f'concat=n={m}:v=1:a=0,ass={wk}/full.ass,format=yuv420p[v]','-map','[v]','-map',f'{m}:a','-r',str(FPS),'-c:v','libx264','-crf','19','-preset','medium','-c:a','aac','-b:a','192k','-movflags','+faststart',out)
+    print('total',round(T,2),'starts',[round(x,2) for x in st]); print([(round(a,2),x) for a,_,x in caps])
 if __name__=='__main__': {'clip':clip,'final':final}[sys.argv[1]](*sys.argv[2:])
