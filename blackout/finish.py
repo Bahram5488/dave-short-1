@@ -47,7 +47,7 @@ w=wave.open(f'{wk}/a.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setfram
 caps=((.45,2.2,'Tonight, at 9:47...'),(3.0,4.1,'the power goes out.'),(4.25,5.5,'Not just your house.'),(5.8,7.6,'EVERYWHERE.'))
 card=''.join(f"Dialogue: {l},0:00:08.00,0:00:11.00,D,,{x}\n".replace('D,,','D,') for l,x in (
  (1,r'{\an7\pos(0,0)\bord0\shad0\1c&H000000&\1a&H70&\fad(500,0)\p1}m 0 0 l 1080 0 1080 1920 0 1920'),
- (2,r'{\an5\pos(540,850)\bord0\shad0\1c&H4A9BFF&\fad(300,0)\fscx85\fscy85\t(0,300,\fscx100\fscy100)\p1}m 90 0 l 610 0 b 730 0 730 180 610 180 l 90 180 b -30 180 -30 0 90 0'),
+ (2,r'{\an5\pos(540,850)\bord0\shad0\1c&H4A9BFF&\fad(300,0)\fscx85\fscy85\t(0,300,\fscx100\fscy100)\p1}m 120 0 l 640 0 b 760 0 760 180 640 180 l 120 180 b 0 180 0 0 120 0'),
  (3,r'{\an5\pos(540,850)\bord0\shad0\1c&H101010&\fs112\fad(300,0)}FOLLOW'),
  (3,r'{\an5\pos(540,1020)\fs76\fad(500,0)}for the full video')))
 ts=lambda s:f'0:00:{s:05.2f}'
