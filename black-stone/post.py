@@ -4,14 +4,25 @@ CUTS=[('s01',0),('s02',2.6),('s03',6.0),('s04',11.0),('s05',14.6),('s06',18.6),(
 GAM={'s03':'1.0','s10':'1.0','s16':'1.0','s13':'1.65','s14':'1.5','s07':'1.35','s12':'1.3','s15':'1.35','s17':'1.45'}
 FAST={'s01','s04','s05','s06','s07','s13'};ff=lambda *a:subprocess.run(['ffmpeg','-v','error','-y',*a],check=True)
 os.makedirs('clips',exist_ok=True)
+TM=json.load(open('timing.json'));T=TM['T']
+def M(x):
+    q=TM['pts']
+    for (a,b),(c,d) in zip(q,q[1:]):
+        if a<=x<=c:return b+(d-b)*(x-a)/(c-a)
 def clip(i):
-    n,a=CUTS[i];N=round(CUTS[i+1][1]*24)-round(a*24)
-    if n in FAST: src=['-framerate','24','-i',f'out/{n}/%04d.png'];vf=''
-    else: src=['-framerate','12','-pattern_type','glob','-i',f'out/{n}/*.png'];vf='minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:scd=none,'
-    ff(*src,'-vf',vf+'tpad=stop_mode=clone:stop=6,scale=1080:1920:flags=lanczos,unsharp=5:5:.55,eq=contrast=1.10:saturation=1.16:gamma='+GAM.get(n,'1.2')+',vignette=PI/9','-frames:v',str(N),'-c:v','libx264','-crf','14','-preset','fast','-pix_fmt','yuv420p',f'clips/{n}.mp4')
+    n,a=CUTS[i];b=CUTS[i+1][1];N0=round(b*24)-round(a*24);N=round(M(b)*24)-round(M(a)*24);k=N/N0;fr=24 if n in FAST else 12
+    print(n,'stretch %.2f'%k,flush=True)
+    mi='minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:scd=none,'
+    src=['-framerate','%.5f'%(fr/k),'-pattern_type','glob','-i',f'out/{n}/*.png'];pre=mi
+    if n=='s01' and os.path.isdir('out/s01b'):src=['-framerate','24','-i','out/s01b/%04d.png'];pre=''  # rendered at the new speed by re01.py
+    if n=='s13':  # the sack must land (frame 72) on the word "back"
+        q=round(M(48.6)*24)-round(M(a)*24);k0=(q-36)/36;k2=(N-q)/(N0-72);src=['-framerate','24','-i','out/s13/%04d.png']
+        # only the slow camera move before the sack appears is stretched; the fall keeps its real speed
+        pre=f"setpts='if(lt(N,36),N*{k0:.5f},if(lt(N,72),{q}-72+N,{q}+(N-72)*{k2:.5f}))/24/TB',"+mi
+    ff(*src,'-vf',pre+'tpad=stop_mode=clone:stop=12,scale=1080:1920:flags=lanczos,unsharp=5:5:.55,eq=contrast=1.10:saturation=1.16:gamma='+GAM.get(n,'1.2')+',vignette=PI/9','-frames:v',str(N),'-c:v','libx264','-crf','14','-preset','fast','-pix_fmt','yuv420p',f'clips/{n}.mp4')
 import sys
 if 'words' not in sys.argv:  # 'python post.py words' only redoes captions and sound
-    with ThreadPoolExecutor(4) as p:list(p.map(clip,range(18)))
+    with ThreadPoolExecutor(4) as p:list(p.map(clip,[i for i in range(18) if not os.path.exists(f'clips/{CUTS[i][0]}.mp4')]))
 open('list.txt','w').write(''.join(f"file 'clips/{n}.mp4'\n" for n,_ in CUTS[:-1]))
 W=json.load(open('words.json'));ts=lambda x:'%d:%02d:%05.2f'%(x//3600,x//60%60,x%60);groups=[];g=[]
 for w in W:
@@ -30,11 +41,11 @@ Style: Y,Mont900,170,&H00FFFFFF,&H00000000,&H80000000,0,1,8,4,8,40,40,250
 Format: Layer, Start, End, Style, Text
 """
 for i,g in enumerate(groups):
-    nx=groups[i+1][0][0] if i+1<len(groups) else 79.5
+    nx=groups[i+1][0][0] if i+1<len(groups) else T-.5
     for k,w in enumerate(g):
         a=w[0];b=g[k+1][0] if k+1<len(g) else min(nx,w[1]+.35)
         s+=f"Dialogue: 0,{ts(a)},{ts(b)},D,"+' '.join(('{\\c&H35C8FF&}'+x[2]+'{\\c&HFFFFFF&}') if j==k else x[2] for j,x in enumerate(g))+'\n'
 for k,y in enumerate(range(930,952)):
-    a=40.1+k*5.0/22;s+=f"Dialogue: 1,{ts(a)},{ts(a+5.0/22 if y<951 else 45.55)},Y,{y}\n"
+    a=M(40.1+k*5.0/22);b=M(40.1+(k+1)*5.0/22) if y<951 else M(45.55);s+=f"Dialogue: 1,{ts(a)},{ts(b)},Y,{y}\n"
 open('cap.ass','w').write(s)
-ff('-f','concat','-i','list.txt','-i','mix.wav','-vf','ass=cap.ass:fontsdir=fonts,fade=t=out:st=79.4:d=0.6','-c:v','libx264','-crf','19','-preset','fast','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-t','80','-movflags','+faststart','black-stone.mp4')
+ff('-f','concat','-i','list.txt','-i','mix.wav','-vf',f'ass=cap.ass:fontsdir=fonts,fade=t=out:st={T-.6:.2f}:d=0.6','-c:v','libx264','-crf','19','-preset','fast','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-t',str(T),'-movflags','+faststart','black-stone.mp4')

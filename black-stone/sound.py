@@ -10,25 +10,35 @@ for i,l in enumerate(L):
     l2=l.replace("Qarmatians","Karmatians");k=say.index(l2,p);p=k+len(l2)
     for m in re.finditer(r'\S.*?(?<!\.\.)[.:](?=\s|$)',l2):
         U.append((k+m.start(),k+m.end(),i))
-assert len(U)==len(PIN),(len(U),len(PIN));end=0
+assert len(U)==len(PIN),(len(U),len(PIN))
+# the shots were built around PIN; NEW is where this narrator says each sentence. M() maps old times to new ones.
+env2=np.convolve(raw**2,np.ones(882)/882,'same')
+def quiet(a,b):
+    i,j=int(max(0,a)*SR),int(b*SR);return (i+int(np.argmin(env2[i:j])))/SR
+cutp=[0]+[quiet(E[U[n-1][1]-1]-.10,S[U[n][0]]+.06) for n in range(1,len(U))]+[len(raw)/SR]
+NEW=[];end=0
 for n,(k,q,i) in enumerate(U):
-    s,e=S[k],E[q-1];a0=max(0,s-.12,(E[U[n-1][1]-1]+s)/2 if n else 0);b0=min(e+.25,(e+S[U[n+1][0]])/2) if n+1<len(U) else len(raw)/SR
-    at=max(PIN[n],end+.10 if n else 0);sh=at-s;end=at+e-s
-    seg=raw[int(a0*SR):int(b0*SR)].copy();f=int(.012*SR);seg[-f:]*=np.linspace(1,0,f)
+    s,e=S[k],E[q-1];at=0 if n==0 else end+(.27 if U[n-1][2]==i else .47);NEW.append(at);sh=at-s;end=at+e-s
+    seg=raw[int(cutp[n]*SR):int(cutp[n+1]*SR)].copy();f=int(.006*SR);seg[-f:]*=np.linspace(1,0,f)
     if n:seg[:f]*=np.linspace(0,1,f)
-    j=int((a0+sh)*SR);vo[j:j+len(seg)]+=seg;lines.append((at,end,at-PIN[n]))
+    j=max(0,int((cutp[n]+sh)*SR));vo=np.pad(vo,(0,max(0,j+len(seg)-len(vo))));vo[j:j+len(seg)]+=seg;lines.append((at,end))
     for m in re.finditer(r'\S+',say[k:q]):W.append((S[k+m.start()]+sh,E[k+m.end()-1]+sh,m.group().replace("Karmatians","Qarmatians"),i))
-vo=vo[:N];json.dump(W,open('words.json','w'));print([tuple(round(x,2) for x in q) for q in lines])
+T=round((end+1.3)*24)/24;N=int(SR*T)
+back=[w for w in W if w[2]=='back.' and w[3]==8][0]
+pts=sorted([q for n,q in enumerate(zip(PIN,NEW)) if n!=1]+[(2.6,NEW[1]-.05),(48.6,back[1]+.02),(80.0,T)]);M=lambda x:np.interp(x,[p[0] for p in pts],[p[1] for p in pts])
+json.dump({'pts':pts,'T':T},open('timing.json','w'))
+vo=np.pad(vo,(0,max(0,N-len(vo))))[:N];json.dump(W,open('words.json','w'));print('length',round(T,2),[tuple(round(x,2) for x in q) for q in lines])
 rng=np.random.default_rng(1);t=np.arange(N)/SR
 def bp(x,lo,hi):return sosfilt(butter(2,[lo,hi],'band',fs=SR,output='sos'),x)
 def lfo(f,ph=0):return .5+.5*np.sin(2*np.pi*f*t+ph)
 st=np.zeros((2,N))
 for c in(0,1):
     n=rng.normal(size=N);st[c]=.055*bp(n,90,380)*(.45+.55*lfo(.11,c)*lfo(.07,1+c))+.02*bp(n,500,1300)*lfo(.17,2+c)**2
-def env(a,b,f=.35):return np.clip((t-a)/f,0,1)*np.clip((b-t)/f,0,1)
+def env(a,b,f=.35):
+    a,b=M(a),M(b);return np.clip((t-a)/f,0,1)*np.clip((b-t)/f,0,1)
 drone=sum(np.sin(2*np.pi*f*t+p)*w for f,p,w in((41,0,1),(41.4,1,1),(61.5,2,.5)));st+=.035*drone*(env(0,6,1.)+env(11,33,1.5)+.6*env(39.5,60,2)+.5*env(68,80,2))
 def add(at,x,g,pan=0):
-    i=int(at*SR);x=x[:max(0,N-i)];st[0,i:i+len(x)]+=x*g*(1-pan);st[1,i:i+len(x)]+=x*g*(1+pan)
+    i=int(M(at)*SR);x=x[:max(0,N-i)];st[0,i:i+len(x)]+=x*g*(1-pan);st[1,i:i+len(x)]+=x*g*(1+pan)
 def thud(f0,f1,d,ns=.3):
     q=np.arange(int(d*SR))/SR;f=f1+(f0-f1)*np.exp(-q*18);return (np.sin(2*np.pi*np.cumsum(f)/SR)+ns*bp(rng.normal(size=len(q)),80,900)*np.exp(-q*14))*np.exp(-q*5/d)
 # hooves
