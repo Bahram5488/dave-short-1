@@ -9,7 +9,9 @@ def clip(i):
     if n in FAST: src=['-framerate','24','-i',f'out/{n}/%04d.png'];vf=''
     else: src=['-framerate','12','-pattern_type','glob','-i',f'out/{n}/*.png'];vf='minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:scd=none,'
     ff(*src,'-vf',vf+'tpad=stop_mode=clone:stop=6,scale=1080:1920:flags=lanczos,unsharp=5:5:.55,eq=contrast=1.10:saturation=1.16:gamma='+GAM.get(n,'1.2')+',vignette=PI/9','-frames:v',str(N),'-c:v','libx264','-crf','14','-preset','fast','-pix_fmt','yuv420p',f'clips/{n}.mp4')
-with ThreadPoolExecutor(4) as p:list(p.map(clip,range(18)))
+import sys
+if 'words' not in sys.argv:  # 'python post.py words' only redoes captions and sound
+    with ThreadPoolExecutor(4) as p:list(p.map(clip,range(18)))
 open('list.txt','w').write(''.join(f"file 'clips/{n}.mp4'\n" for n,_ in CUTS[:-1]))
 W=json.load(open('words.json'));ts=lambda x:'%d:%02d:%05.2f'%(x//3600,x//60%60,x%60);groups=[];g=[]
 for w in W:
@@ -35,4 +37,4 @@ for i,g in enumerate(groups):
 for k,y in enumerate(range(930,952)):
     a=40.1+k*5.0/22;s+=f"Dialogue: 1,{ts(a)},{ts(a+5.0/22 if y<951 else 45.55)},Y,{y}\n"
 open('cap.ass','w').write(s)
-ff('-f','concat','-i','list.txt','-i','mix.wav','-vf','ass=cap.ass:fontsdir=fonts,fade=t=out:st=79.4:d=0.6','-c:v','libx264','-crf','19','-preset','medium','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-t','80','-movflags','+faststart','black-stone.mp4')
+ff('-f','concat','-i','list.txt','-i','mix.wav','-vf','ass=cap.ass:fontsdir=fonts,fade=t=out:st=79.4:d=0.6','-c:v','libx264','-crf','19','-preset','fast','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-t','80','-movflags','+faststart','black-stone.mp4')

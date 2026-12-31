@@ -14,7 +14,7 @@ L=["They robbed the holiest site in Islam. And they kept what they stole for mor
 "They stole the stone. They could not steal the faith."]
 if __name__=='__main__':
     say=" \n\n".join(L).replace("Qarmatians","Karmatians")
-    r=urllib.request.Request("https://api.elevenlabs.io/v1/text-to-speech/nPczCjzI2devNBz1zQrb/with-timestamps?output_format=mp3_44100_128",json.dumps({"text":say,"model_id":"eleven_multilingual_v2","voice_settings":{"stability":.45,"similarity_boost":.8,"style":.25,"speed":1.0}}).encode(),{"xi-api-key":"x","Content-Type":"application/json"})
+    r=urllib.request.Request("https://api.elevenlabs.io/v1/text-to-speech/JBFqnCBsd6RMkjVDRZzb/with-timestamps?output_format=mp3_44100_128",json.dumps({"text":say,"model_id":"eleven_multilingual_v2","voice_settings":{"stability":.38,"similarity_boost":.8,"style":.4,"speed":1.0}}).encode(),{"xi-api-key":"x","Content-Type":"application/json"})
     try:d=json.load(urllib.request.urlopen(r,timeout=110))
     except urllib.error.HTTPError as e: sys.exit(e.read().decode()[:500])
     open('voice.mp3','wb').write(base64.b64decode(d['audio_base64']));a=d['alignment'];json.dump(a,open('align.json','w'))

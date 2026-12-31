@@ -4,15 +4,20 @@ from scipy.signal import butter,sosfilt,fftconvolve
 SR=44100;T=80.0;N=int(SR*T);G=[.9,.6,.9,1.1,.5,1.0,.9,1.0,1.1,1.2,.9,.9,0]
 raw=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i','voice.mp3','-f','f32le','-ac','1','-ar',str(SR),'-'],capture_output=True).stdout,'f4')
 a=json.load(open('align.json'));say=" \n\n".join(L).replace("Qarmatians","Karmatians");S,E=a['character_start_times_seconds'],a['character_end_times_seconds']
-vo=np.zeros(N+SR*3);sh=0;p=0;W=[];lines=[]
+# every sentence is pinned to the start time its shot was cut to
+PIN=json.load(open('pins.json'));vo=np.zeros(N+SR*3);W=[];lines=[];p=0;U=[]
 for i,l in enumerate(L):
-    k=say.index(l.replace("Qarmatians","Karmatians"),p);l2=l.replace("Qarmatians","Karmatians");p=k+len(l2);s,e=S[k],E[p-1]
-    a0=max(0,s-.12) if i else 0;nx=say.find(L[i+1][:12],p) if i+1<len(L) else -1;b0=min(e+.25,S[nx]-.12) if nx>0 else len(raw)/SR
-    seg=raw[int(a0*SR):int(b0*SR)].copy();f=int(.015*SR);seg[-f:]*=np.linspace(1,0,f)
-    if i:seg[:f]*=np.linspace(0,1,f)
-    j=int((a0+sh)*SR);vo[j:j+len(seg)]+=seg;lines.append((s+sh,e+sh))
-    for m in re.finditer(r'\S+',l2):W.append((S[k+m.start()]+sh,E[k+m.end()-1]+sh,m.group().replace("Karmatians","Qarmatians"),i))
-    sh+=G[i]
+    l2=l.replace("Qarmatians","Karmatians");k=say.index(l2,p);p=k+len(l2)
+    for m in re.finditer(r'\S.*?(?<!\.\.)[.:](?=\s|$)',l2):
+        U.append((k+m.start(),k+m.end(),i))
+assert len(U)==len(PIN),(len(U),len(PIN));end=0
+for n,(k,q,i) in enumerate(U):
+    s,e=S[k],E[q-1];a0=max(0,s-.12,(E[U[n-1][1]-1]+s)/2 if n else 0);b0=min(e+.25,(e+S[U[n+1][0]])/2) if n+1<len(U) else len(raw)/SR
+    at=max(PIN[n],end+.10 if n else 0);sh=at-s;end=at+e-s
+    seg=raw[int(a0*SR):int(b0*SR)].copy();f=int(.012*SR);seg[-f:]*=np.linspace(1,0,f)
+    if n:seg[:f]*=np.linspace(0,1,f)
+    j=int((a0+sh)*SR);vo[j:j+len(seg)]+=seg;lines.append((at,end,at-PIN[n]))
+    for m in re.finditer(r'\S+',say[k:q]):W.append((S[k+m.start()]+sh,E[k+m.end()-1]+sh,m.group().replace("Karmatians","Qarmatians"),i))
 vo=vo[:N];json.dump(W,open('words.json','w'));print([tuple(round(x,2) for x in q) for q in lines])
 rng=np.random.default_rng(1);t=np.arange(N)/SR
 def bp(x,lo,hi):return sosfilt(butter(2,[lo,hi],'band',fs=SR,output='sos'),x)
