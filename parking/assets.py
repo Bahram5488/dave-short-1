@@ -82,7 +82,7 @@ def cloth(name, col, col2=None, pattern=None, scale=1.0):
     ax, seam = g.m("ABSOLUTE", x), None
     if pattern == "pants":
         pk = g.m("SUBTRACT", g.box(ax, z, .078, .838, .040, .044, .008), g.box(ax, z, .078, .838, .0375, .0415, .007), True); pk = g.m("MULTIPLY", pk, g.step(y, -.03, .01)); side = g.m("MULTIPLY", g.step(g.m("ABSOLUTE", g.m("ADD", y, .004)), .0016, .0012), g.step(.125, ax, .01)); hem = g.step(g.m("ABSOLUTE", g.m("SUBTRACT", z, .085)), .0014, .001)
-        seam = g.m("MAXIMUM", g.m("MAXIMUM", pk, side), hem); fade = g.m("MULTIPLY", g.m("MULTIPLY", g.step(-.01, y, .06), g.box(z, 0., .62, 0, .16, 1, .12)), .45); c = g.mix(fade, c, tuple(min(1, q*1.9+.02) for q in col)+(1,))
+        seam = g.m("MAXIMUM", g.m("MAXIMUM", pk, side), hem); fade = g.m("MULTIPLY", g.m("MULTIPLY", g.step(-.01, y, .06), g.ramp(z, [(.28, (0,)*3), (.44, (.4,)*3), (.62, (1,)*3), (.84, (0,)*3)])), .32); c = g.mix(fade, c, tuple(min(1, q*1.9+.02) for q in col)+(1,))
     else: seam = g.m("MAXIMUM", g.step(g.m("ABSOLUTE", g.m("SUBTRACT", z, .884)), .0014, .001), g.m("MULTIPLY", g.step(g.m("ABSOLUTE", g.m("SUBTRACT", ax, .172)), .0014, .001), g.step(1.36, z, .01)))
     c = g.mix(g.m("MULTIPLY", seam, .55), c, tuple(q*.35 for q in col)+(1,)); fold = g.noise(p, 7, 4); weave = g.noise(p, 260, 2)
     c = g.mix(1, c, g.ramp(fold, [(.3, (.72,)*3), (.7, (1.08,)*3)]), "MULTIPLY")
