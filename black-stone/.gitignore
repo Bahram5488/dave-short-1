@@ -1,0 +1,9 @@
+dl/
+out/
+clips/
+prev/
+__pycache__/
+mix.*
+list.txt
+cap.ass
+*.log
