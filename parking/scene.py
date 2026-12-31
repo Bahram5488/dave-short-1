@@ -134,9 +134,9 @@ o = ob("rev", g.build("rev"), granny.body); granny.parts.append(o); text("0LD 1A
 fl_ = bpy.data.lights.new('fill', 'AREA'); fl_.size = .5; fl_.color = (1, .95, .88); fill = ob('fill', fl_, granny.body, (-.05, 1.15, 1.25), rot=(1.25, 0, PI)); fill.visible_glossy = False
 ind_g = Geo(); ind_g.box((-.80, 2.27, .66), (.20, .06, .09), revl[1], bev=.02); ind = ob("ind", ind_g.build("ind"), wrecks[1].body); wrecks[1].parts.append(ind); indl = bpy.data.lights.new("il", "POINT"); indl.color = (1, .32, .03); indl.shadow_soft_size = .06; ilo = ob("il", indl, wrecks[1].body, (-.80, 2.42, .66))
 
-JE = cloth("jean", (.035, .06, .13)); BK = cloth("blk", (.03, .031, .036)); KH = cloth("khaki", (.22, .165, .10)); GY = cloth("grey", (.12, .12, .13)); C = lambda n, *a, **k: cloth(n, *a, **k)
+JE = cloth("jean", (.035, .06, .13), pattern="pants"); BK = cloth("blk", (.03, .031, .036), pattern="pants"); KH = cloth("khaki", (.20, .155, .10), pattern="pants"); GY = cloth("grey", (.10, .10, .11), pattern="pants"); C = lambda n, *a, **k: cloth(n, *a, **k)
 P = {}
-P["granny"] = Person(C("fl", (.42, .20, .27), (.7, .66, .6), "floral"), GY, 4, "granny", (.60, .60, .61), .02, "long", .90, glasses=True, fem=True, old=True, seed=1)
+P["granny"] = Person(C("fl", (.42, .20, .27), (.7, .66, .6), "floral"), GY, 4, "granny", (.86, .85, .84), .02, "long", .90, glasses=True, fem=True, old=True, seed=1)
 P["dad"] = Person(C("dad", (.03, .09, .24), (.55, .55, .52), "check"), KH, 0, "short", (.05, .028, .015), .05, "short", 1.03, shoes=(.55, .54, .52), mouth=1, seed=3)
 P["mum"] = Person(C("mum", (.45, .06, .05)), JE, 0, "long", (.10, .045, .016), .01, "long", .96, fem=True, seed=2, shades=True)
 P["kid1"] = Person(C("k1", (.60, .36, .02)), JE, 0, "short", (.10, .05, .02), .0, "short", .70, shoes=(.5, .05, .04), seed=4); P["kid2"] = Person(C("k2", (.10, .34, .40), (.65, .65, .6), "stripes"), GY, 0, "long", (.14, .07, .025), .0, "short", .62, shoes=(.6, .6, .6), fem=True, seed=5)
@@ -145,7 +145,7 @@ P["rider"] = Person(C("rd", (.44, .045, .035), (.62, .60, .56), "stripes"), JE, 
 P["duelA"] = Person(C("da", (.62, .61, .57)), GY, 1, "bun", (.03, .016, .010), 0, "long", .97, fem=True, seed=8); P["duelB"] = Person(C("db", (.10, .13, .11)), KH, 3, "bald", (.015, .012, .010), .06, "short", 1.02, shades=True, seed=9)
 LOOK = [((.05, .16, .11), (.42, .42, .36), "check", "long", 1, "long", 1), ((.50, .49, .46), None, None, "short", 0, "short", 0), ((.02, .02, .025), None, None, "short", 3, "short", 0), ((.30, .10, .22), None, None, "bun", 2, "short", 1), ((.10, .16, .30), (.5, .5, .5), "stripes", "short", 4, "long", 0), ((.48, .30, .05), None, None, "long", 3, "long", 1), ((.24, .25, .26), None, None, "bald", 0, "long", 0), ((.30, .03, .03), (.05, .05, .05), "check", "short", 1, "long", 0), ((.12, .28, .30), None, None, "long", 4, "short", 1), ((.55, .52, .44), (.12, .16, .3), "stripes", "short", 2, "short", 0)]
 crowd = []
-for i, (c1, c2, pt, hr, sk, sl, fm) in enumerate(LOOK): crowd.append(Person(C(f"c{i}", c1, c2, pt), (JE, BK, KH, GY)[i % 4], sk, hr, ((.02, .013, .008), (.09, .045, .018), (.20, .12, .05), (.03, .02, .015))[i % 4], (.0, .03, .0, .01, .05)[i % 5], sl, (.95, 1.02, 1.0, .94, 1.05)[i % 5], fem=bool(fm), mouth=i % 2, shades=i in (1, 5), shoes=((.03, .03, .035), (.55, .54, .52))[i % 2], seed=10+i)); P[f"c{i}"] = crowd[-1]
+for i, (c1, c2, pt, hr, sk, sl, fm) in enumerate(LOOK): crowd.append(Person(C(f"c{i}", c1, c2, pt), (JE, BK, KH, GY)[i % 4], sk, hr, ((.02, .013, .008), (.09, .045, .018), (.20, .12, .05), (.03, .02, .015))[0 if sk in (2, 3) else i % 4], (.0, .03, .0, .01, .05)[i % 5], sl, (.95, 1.02, 1.0, .94, 1.05)[i % 5], fem=bool(fm), mouth=i % 2, shades=i in (1, 5), shoes=((.03, .03, .035), (.55, .54, .52))[i % 2], seed=10+i)); P[f"c{i}"] = crowd[-1]
 
 # --------------------------------------------------------------- props
 STEEL = flat("steel", (.56, .57, .58), .24, 1., var=.08); g = Geo(); RH = flat("handle", (.02, .22, .10), .4)
@@ -237,7 +237,7 @@ def sit(p, car, seat=(-.30, .10), z=None, look_=0., head=0., grip_=1.):
     """Seated pose inside a car body."""
     R = dict(pelvis=RX(.12), spine=RX(.05), chest=RX(-.10), head=RZ(look_)@RX(-.05+head)); 
     for q in "RL": legs(R, q, 1.45, .95, .1, .08); arms(R, q, 1.25, .95*grip_, .55)
-    P[p].show(True); used[p] = 1; P[p].pose(R, (0, 0, 0)); P[p].root.parent = car.body; P[p].root.location = (seat[0], seat[1]-.22, (z if z is not None else .62)-.95*P[p].scale); P[p].root.rotation_euler = (0, 0, 0)
+    P[p].show(True); used[p] = 1; P[p].pose(R, (0, 0, 0)); P[p].root.parent = car.body; P[p].root.location = (seat[0], seat[1]-.22+(.07 if p == 'granny' else 0), (z if z is not None else .535 if p == 'granny' else .62)-.95*P[p].scale); P[p].root.rotation_euler = (0, 0, 0)
 def stare(t, i, tgt, x, y): return pose_stand(t, i, 0), math.atan2(-(tgt[0]-x), tgt[1]-y)
 def drive(c, x, y, h, dist, steer=0, lean=(0, 0), z=0, roll=0, pitch=0): c.show(True); c.set(x, y, h, z, roll, pitch, dist, steer, lean)
 def pose_shock(t, i): R, r = pose_stand(t, i); R["spine"] = RX(.06); R["head"] = RX(.05); arms(R, "R", 1.15, .5, 1.75 if i % 2 else .5); arms(R, "L", 1.15, .5, 1.75 if i % 3 == 0 else .4); return R, r
@@ -384,8 +384,8 @@ def s_metre(t, D):                                             # one metre
     y = GY-.4-1.0*t/D*.95; look((4.3-.2*t, -7.4, .80), (-.6, -3.4, .85), 33, 0, t, f=5.6, focus=(.7, -3.5, .8)); granny.set(0, y, 0, dist=y, lean=(.003*math.sin(t*22), 0)); rev(True); sit("granny", granny, look_=.25); wreckage(t); plume("white", (-.45, -1.75+y, .22), t, 9, .25, .05, .28, .28, 1.1, (-.1, -.45), 2)
     for i, (x, yy) in enumerate(((-4.4, -2.9), (-4.9, -4.0), (-4.2, -5.2), (-5.3, -6.0), (-4.6, -7.1), (-6.0, -3.3), (-6.3, -5.0))): po, h = stare(t, i, (0, y), x, yy); lean = .16*smooth(0, D, t); po[0]["spine"] = RX(-lean); person(f"c{i}", x, yy, h, po)
 def s_milk(t, D):                                              # she has a thought
-    fill.data.energy = 13.
-    y = GY-1.35; granny.set(0, y, 0); rev(t < .5); look((.62-.03*t, y+3.55-.12*t, 1.28), (-.22, y+.25, 1.04), 50, 0, t, f=4, focus=(-.3, y+.35, 1.1)); wreckage(t); sit("granny", granny, look_=-.35*smooth(.9, 1.5, t)+.35*smooth(2.1, 2.5, t), head=.16*smooth(.7, 1.2, t)-.16*smooth(2.1, 2.5, t), grip_=1); crowd_stare(t, (0, -4), skip=(6,))
+    fill.data.energy = 24.
+    y = GY-1.35; granny.set(0, y, 0); rev(t < .5); look((.42-.03*t, y+3.35-.12*t, 1.30), (-.24, y+.25, 1.06), 62, 0, t, f=4, focus=(-.3, y+.35, 1.1)); wreckage(t); sit("granny", granny, look_=-.35*smooth(.9, 1.5, t)+.35*smooth(2.1, 2.5, t), head=.16*smooth(.7, 1.2, t)-.16*smooth(2.1, 2.5, t), grip_=1); crowd_stare(t, (0, -4), skip=(6,))
 def s_back(t, D):                                              # ...and drives back in
     y0 = GY-1.35; k = smooth(.35, 3.9, t); y = lerp(y0, 0, k); look((-4.3+.25*t, -12.6+.35*t, 1.75), (.1, -2.6, .95), 34, 0, t); granny.set(0, y, 0, dist=y, lean=(.012*math.exp(-max(0, t-3.9)*4)*math.cos(max(0, t-3.9)*14)*(t > 3.7), 0)); sit("granny", granny); wreckage(t); family(t, True, 0)
     dad_lying(t, freeze=True); drop = t-4.4

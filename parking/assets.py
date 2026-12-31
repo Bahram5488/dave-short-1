@@ -66,6 +66,7 @@ def glass(name="glass", tint=(.10, .125, .125), refl=1.0):
     m, g = new_mat(name); f = g("ShaderNodeFresnel", {0: 1.52}).outputs[0]
     t = g("ShaderNodeBsdfTransparent", {0: (*tint, 1)}).outputs[0]; gl = g("ShaderNodeBsdfGlossy", {0: (1, 1, 1, 1), 1: .02}).outputs[0]
     _cache[name] = out(m, g, g("ShaderNodeMixShader", {0: g.m("MULTIPLY", f, refl, True), 1: t, 2: gl}).outputs[0]); return _cache[name]
+_collared = set()
 def cloth(name, col, col2=None, pattern=None, scale=1.0):
     if name in _cache: return _cache[name]
     m, g = new_mat(name); p = g("ShaderNodeAttribute", attribute_name="rest").outputs["Vector"]; x, y, z = g.xyz(p)
@@ -77,17 +78,23 @@ def cloth(name, col, col2=None, pattern=None, scale=1.0):
     if pattern == "hivis":
         c = g.mix(g.m("MAXIMUM", g.box(z, 0., 1.12, 0, .028, 1, .001), g.box(z, 0., 1.27, 0, .028, 1, .001)), (*col, 1), (.75, .75, .72, 1))
     if pattern == "floral": c = g.mix(g.step(g("ShaderNodeTexVoronoi", {"Vector": p, "Scale": 24.}).outputs[0], .34, .08), (*col, 1), (*col2, 1))
-    fold = g.noise(p, 7, 4); weave = g.noise(p, 260, 2)
+    if pattern == "check": _collared.add(name)
+    ax, seam = g.m("ABSOLUTE", x), None
+    if pattern == "pants":
+        pk = g.m("SUBTRACT", g.box(ax, z, .078, .838, .040, .044, .008), g.box(ax, z, .078, .838, .0375, .0415, .007), True); pk = g.m("MULTIPLY", pk, g.step(y, -.03, .01)); side = g.m("MULTIPLY", g.step(g.m("ABSOLUTE", g.m("ADD", y, .004)), .0016, .0012), g.step(.125, ax, .01)); hem = g.step(g.m("ABSOLUTE", g.m("SUBTRACT", z, .085)), .0014, .001)
+        seam = g.m("MAXIMUM", g.m("MAXIMUM", pk, side), hem); fade = g.m("MULTIPLY", g.m("MULTIPLY", g.step(-.01, y, .06), g.box(z, 0., .62, 0, .16, 1, .12)), .45); c = g.mix(fade, c, tuple(min(1, q*1.9+.02) for q in col)+(1,))
+    else: seam = g.m("MAXIMUM", g.step(g.m("ABSOLUTE", g.m("SUBTRACT", z, .884)), .0014, .001), g.m("MULTIPLY", g.step(g.m("ABSOLUTE", g.m("SUBTRACT", ax, .172)), .0014, .001), g.step(1.36, z, .01)))
+    c = g.mix(g.m("MULTIPLY", seam, .55), c, tuple(q*.35 for q in col)+(1,)); fold = g.noise(p, 7, 4); weave = g.noise(p, 260, 2)
     c = g.mix(1, c, g.ramp(fold, [(.3, (.72,)*3), (.7, (1.08,)*3)]), "MULTIPLY")
-    h = g.m("ADD", g.m("MULTIPLY", fold, .35), g.m("MULTIPLY", weave, .07))
-    _cache[name] = out(m, g, pbsdf(g, col=c, rough=.85, sheen=.25, nrm=g.bump(h, .5, .02))); return _cache[name]
+    h = g.m("ADD", g.m("MULTIPLY", fold, .35), g.m("MULTIPLY", weave, .07)); h = g.m("SUBTRACT", h, g.m("MULTIPLY", seam, .12))
+    _cache[name] = out(m, g, pbsdf(g, col=c, rough=.92, sheen=.12, nrm=g.bump(h, .5, .02))); return _cache[name]
 def skin(name, col):
     if name in _cache: return _cache[name]
     m, g = new_mat(name); p = g("ShaderNodeAttribute", attribute_name="rest").outputs["Vector"]
     c = g.mix(.35, (*col, 1), g.mix(g.noise(p, 14), (col[0]*1.15, col[1]*.72, col[2]*.66, 1), (col[0], col[1]*1.05, col[2]*1.05, 1)))
     x, y, z = g.xyz(p); red = lambda cx, cy, cz, r: g.m("SUBTRACT", 1., g.m("DIVIDE", g("ShaderNodeVectorMath", {0: g("ShaderNodeCombineXYZ", {0: g.m("ABSOLUTE", x), 1: y, 2: z}).outputs[0], 1: (cx, cy, cz)}, operation="DISTANCE").outputs["Value"], r), True)
     c = g.mix(g.m("MULTIPLY", g.m("MAXIMUM", g.m("MAXIMUM", red(.042, .06, 1.618, .035), red(0, .10, 1.62, .022)), red(.078, -.01, 1.64, .03)), .55), c, (col[0]*1.0, col[1]*.55, col[2]*.50, 1))
-    lip = g.mul(g.box(x, z, 0, 1.5812, .0225, .0105, .008), g.step(.074, y, .004)); c = g.mix(g.m("MULTIPLY", lip, .75), c, (col[0]*.72, col[1]*.38, col[2]*.38, 1))
+    ew = g.m('DIVIDE', x, .0225); eh = g.m('DIVIDE', g.m('SUBTRACT', z, 1.5812), .0082); lip = g.mul(g.step(g.m('ADD', g.m('MULTIPLY', ew, ew), g.m('MULTIPLY', eh, eh)), .85, .25), g.step(.074, y, .004)); c = g.mix(g.m("MULTIPLY", lip, .75), c, (col[0]*.72, col[1]*.38, col[2]*.38, 1))
     _cache[name] = out(m, g, pbsdf(g, col=c, rough=g.mix(lip, (.46,)*3+(1,), (.30,)*3+(1,)), nrm=g.bump(g("ShaderNodeTexVoronoi", {"Vector": p, "Scale": 620.}).outputs[0], .16, .0012), sss=.12)); return _cache[name]
 
 # ------------------------------------------------------------------ mesh helpers
@@ -326,7 +333,7 @@ def dent(co, k, seed, p):
 
 # ------------------------------------------------------------------ people (sculpted signed-distance bodies in an A-pose, skinned to a skeleton)
 AT = math.radians(48)                                            # rest angle of the arms below horizontal
-def armpt(s_, d, off=(0, 0, 0)): return (s_*(.160+d*math.cos(AT)), off[1], 1.405-d*math.sin(AT))
+def armpt(s_, d, off=(0, 0, 0)): return (s_*(.160+d*math.cos(AT)), off[1], 1.418-d*math.sin(AT))
 J = dict(pelvis=(0, 0, .95), spine=(0, 0, 1.08), chest=(0, 0, 1.24), head=(0, -.005, 1.515))
 ENDS = dict(pelvis=(0, 0, 1.06), spine=(0, 0, 1.22), chest=(0, 0, 1.44), head=(0, .01, 1.74))
 PARENT = dict(pelvis=None, spine="pelvis", chest="spine", head="chest")
@@ -370,7 +377,7 @@ def head_mesh(fat=0., old=False, fem=False):
     s.cap((0, .078, 1.664), (0, .099, 1.625), .0070, .0100, .013); s.ell((0, .102, 1.6215), (.0095, .010, .0085), .008)
     for q in (-1, 1): s.ell((q*.0115, .090, 1.6175), (.0072, .0100, .0070), .006); s.dig((q*.0060, .100, 1.6115), (.0036, .0060, .0040), .003)
     for q in (-1, 1): s.ell((q*.031, .0725, 1.6505), (.0172, .0172, .0168), .004)                     # lids over the eyeball
-    for q in (-1, 1): s.dig((q*.031, .0935, 1.6490), (.0132, .0140, .0050), .0022)                  # eye opening
+    for q in (-1, 1): s.dig((q*.031, .0935, 1.6490), (.0132, .0140, .0036 if old else .0046), .0022)                  # eye opening
     s.ell((0, .081, 1.5865), (.0225, .0120, .0050), .006); s.ell((0, .0805, 1.5760), (.0185, .0125, .0060), .006); s.dig((0, .0965, 1.5812), (.0230, .0100, .0011), .0022)
     s.dig((0, .0985, 1.603), (.0030, .0040, .0085), .005)
     for q in (-1, 1):
@@ -379,8 +386,8 @@ def head_mesh(fat=0., old=False, fem=False):
     if old:
         P = s.P; s.d += .0011*np.exp(-((P[..., 2]-1.71)/.022)**2)*np.sin(P[..., 2]*620)*(P[..., 1] > .03); s.d += .0010*np.exp(-((np.abs(P[..., 0])-.052)/.012)**2-((P[..., 2]-1.645)/.016)**2)*np.sin(P[..., 2]*900)
     return s.mesh()
-def garments(fat=0., sleeves="short", skirt=False, vest=False, cap=False, old=False, fem=False):
-    key = (fat, sleeves, skirt, vest, cap, old, fem)
+def garments(fat=0., sleeves="short", skirt=False, vest=False, cap=False, old=False, fem=False, collar=False):
+    key = (fat, sleeves, skirt, vest, cap, old, fem, collar)
     if key in _garm: return _garm[key]
     G = {}; f = fat; G["head"] = ("skin", *head_mesh(f, old, fem)); T0 = np.array((.175, 0, 1.425)); S0 = np.array(J["armR"]); Rm = RY(AT); tr = lambda v: (v-T0)@Rm.T+S0
     parts = []
@@ -392,25 +399,30 @@ def garments(fat=0., sleeves="short", skirt=False, vest=False, cap=False, old=Fa
         s = SDF((.30, -.075, 1.355), (.69, .075, 1.495), .007); s.cap((.28, 0, 1.425), (.44, 0, 1.425), .044+f*.1, .037+f*.08); s.cap((.45, 0, 1.425), (.53, 0, 1.425), .040+f*.08, .038+f*.06, .02); s.cap((.53, 0, 1.425), (.685, 0, 1.425), .038+f*.06, .0265, .02); v, fc = s.mesh(); parts.append((tr(v), fc))
     G["hands"] = ("skin", *mirror(parts))
     e = {"short": .185, "long": .515, "none": .06}[sleeves]; s = SDF((-.62, -.24-f, .80), (.62, .26+f*1.6, 1.53), .0095); w = .90 if fem else 1.
-    s.ell((0, -.004, 1.30), (.158*w+f*.3, .108+f*.4, .16), .05); s.ell((0, .006+f*.5, 1.10), (.140*w+f*.8, .100+f, .17), .09); s.ell((0, 0, .93), (.174+f*.65, .131+f*.7, .15), .08)
+    s.ell((0, -.004, 1.30), (.158*w+f*.3, .108+f*.4, .16), .05); s.ell((0, .006+f*.5, 1.10), (.140*w+f*.8, .100+f, .17), .09); s.ell((0, 0, .93), (.196+f*.85, .137+f*.8, .155), .08); s.ell((0, -.030, .915), (.160+f*.6, .124+f*.6, .13), .05); s.ell((0, -.052, 1.35), (.135*w, .060, .11), .07); s.cap((0, -.016, 1.39), (0, -.020, 1.50), .108*w+f*.2, .070*w+f*.15, .05)
     if fem: [s.ell((q*.065, .075, 1.285), (.052, .045, .050), .04) for q in (-1, 1)]
-    for q in (-1, 1): s.cap((q*.035, -.018, 1.462), (q*.150, -.006, 1.408), .040, .054*w, .05)
+    for q in (-1, 1): s.cap((q*.030, -.022, 1.468), (q*.148, -.006, 1.415), .042, .050*w, .06)
     Dv = s.d.copy()
     for q in (-1, 1):
-        s.cap(armpt(q, -.02), armpt(q, min(e, .275)+.02), .058*w+f*.12, (.060 if e < .3 else .049)*w+f*.1, .045)
+        s.cap(armpt(q, -.02), armpt(q, min(e, .275)+.02), .051*w+f*.12, (.057 if e < .3 else .048)*w+f*.1, .05)
         if e > .3: s.cap(armpt(q, .275), armpt(q, e), .049+f*.1, .037, .03)
     for q in (-1, 1):
         s.fold(armpt(q, .06), (q*.5, .3, 1), 52, .0085, .10); s.fold((q*.10, .06, 1.28), (q*1., 0, .8), 34, .0050, .13)
         if e > .3: s.fold(armpt(q, .27), (q*.7, 0, -.75), 95, .0075, .085); s.fold(armpt(q, .44), (q*.7, .2, -.7), 80, .0060, .07)
     s.fold((.07, .05, 1.02), (.45, .1, 1), 48, .0060, .16); s.fold((-.09, .03, 1.08), (-.5, .1, 1), 42, .0070, .15); s.fold((0, -.10, 1.05), (.2, 0, 1), 44, .0055, .17); s.fold((0, -.10, 1.33), (1, 0, .3), 30, .0045, .13)
-    s.d = np.maximum(s.d, .865+.006*np.sin(s.P[..., 0]*30)-s.P[..., 2]); s.d = np.maximum(s.d, -(np.linalg.norm((s.P-np.array((0, .012, 1.515)))/np.array((1, 1.05, .9)), axis=-1)-.076))
-    for q in (-1, 1): c0 = np.array(armpt(q, e)); dr = np.array((q*math.cos(AT), 0, -math.sin(AT))); s.d = np.maximum(s.d, np.where(np.abs(s.P[..., 0]) > .12, (s.P-c0)@dr, -1))
+    s.d = np.maximum(s.d, .862+.004*np.sin(s.P[..., 0]*19+1)-s.P[..., 2]); nr = .063*(.92 if fem else 1)+f*.13; NA = lambda P: np.sqrt(P[..., 0]**2+(P[..., 1]+.018)**2); NZ = lambda P: 1.480-.20*(P[..., 1]+.018)
+    s.d = np.maximum(s.d, np.minimum(nr-NA(s.P), 9)*(s.P[..., 2] > 1.40)-9*(s.P[..., 2] <= 1.40)); s.d = np.maximum(s.d, np.where(NA(s.P) < nr+.035, s.P[..., 2]-NZ(s.P), -9))
+    for q in (-1, 1): c0 = np.array(armpt(q, e)); dr = np.array((q*math.cos(AT), 0, -math.sin(AT))); s.d = np.maximum(s.d, np.where((np.abs(s.P[..., 0]) > (.12 if e > .3 else .17+f*.6)) & (s.P[..., 2] > (.0 if e > .3 else 1.08)), (s.P-c0)@dr, -1))
     V, F = s.mesh(); G["shirt"] = ("shirt", V, F)
+    c = SDF((-.13, -.15, 1.40), (.13, .13, 1.55), .0042); P = c.P; h = P[..., 2]-NZ(P); ra = NA(P)
+    if collar: c.d = np.maximum(np.abs(ra-(nr+.010-.42*(h-.012))+.0)-.0036, np.abs(h-.004)-.024); c.d = np.maximum(c.d, .010-np.abs(P[..., 0])-.55*np.maximum(0, .024-h)+9*(P[..., 1] < 0)*-1)       # turned-down collar, open at the throat
+    else: c.d = np.sqrt(((ra-nr-.003)/.0046)**2+((h-.001)/.0105)**2)*.0046-.0046
+    G["collar"] = ("shirt", *c.mesh())
     s = SDF((-.27-f, -.22-f, .04), (.27+f, .22+f*1.3, 1.02), .0095); s.ell((0, -.012, .92), (.150+f*.6, .106+f*.6, .115), .05)
     for q in (-1, 1): s.ell((q*.062, -.062, .885), (.075+f*.2, .062+f*.2, .080), .04); s.cap((q*.080, -.002, .87), (q*.095, .012, .50), .087+f*.3, .061+f*.1, .035); s.cap((q*.095, .008, .50), (q*.095, -.008, .07), .061+f*.1, .054, .025); s.ell((q*.097, -.030, .34), (.058, .060, .12), .03)
     if skirt: t = np.clip((1.0-s.P[..., 2])/.5, 0, 1); an = np.arctan2(s.P[..., 1], s.P[..., 0]); s._u(np.maximum(np.sqrt((s.P[..., 0]/1.15)**2+s.P[..., 1]**2)-(.125+f*.5+.075*t+.010*t*np.sin(an*13+2*np.sin(an*3))), .47-s.P[..., 2]), .02)
-    for q in (-1, 1): s.fold((q*.095, -.01, .50), (0, .4, 1), 70, .0085, .11); s.fold((q*.095, .02, .13), (.2, 0, 1), 85, .0110, .10); s.fold((q*.06, .08, .84), (q*1., 0, .55), 62, .0065, .09); s.fold((q*.08, -.08, .80), (q*.4, 0, 1), 60, .0070, .09)
-    s.d = np.maximum(s.d, .055-s.P[..., 2]); G["pants"] = ("pants", *s.mesh())
+    for q in (-1, 1): s.fold((q*.095, -.03, .47), (q*.7, .5, 1), 58, .0062, .12, 3.4); s.fold((q*.095, .02, .12), (q*.5, .4, 1), 74, .0085, .09, 3.6); s.fold((q*.10, .03, .68), (q*.9, .2, .7), 40, .0040, .13, 3.); s.fold((q*.06, .08, .84), (q*1., 0, .55), 62, .0065, .09); s.fold((q*.08, -.08, .80), (q*.4, 0, 1), 60, .0070, .09)
+    s.d = np.maximum(np.maximum(s.d, .055-s.P[..., 2]), s.P[..., 2]-.955); G["pants"] = ("pants", *s.mesh())
     s = SDF((.02, -.13, -.01), (.17, .23, .15), .0055); s.ell((.095, -.028, .058), (.037, .062, .050), .03); s.ell((.095, .095, .040), (.043, .088, .034), .04); s.cap((.095, -.018, .07), (.095, -.018, .125), .040, .040, .02); s.d = np.maximum(s.d, .018-s.P[..., 2]); u = np.maximum(np.maximum(s._ell((.095, .045, .02), (.050, .150, .07)), .002-s.P[..., 2]), s.P[..., 2]-.024); up = s.mesh(); G["shoes"] = ("shoes", *mirror([up])); s.d = u; G["soles"] = ("sole", *mirror([s.mesh()]))
     if cap:
         s = SDF((-.12, -.15, 1.64), (.12, .24, 1.80), .005); P = s.P; s.ell((0, -.016, 1.686), (.083, .104, .090)); s.d = np.maximum(s.d, 1.688-P[..., 2]); b = np.maximum(np.abs(P[..., 2]-(1.694-.9*np.maximum(0, P[..., 1]-.07)**1.3-3.2*P[..., 0]**2))-.0030, (np.sqrt((P[..., 0]/.076)**2+((P[..., 1]-.075)/.105)**2)-1)*.08); s._u(np.maximum(b, .05-P[..., 1]), .004); s.ell((0, -.016, 1.777), (.008, .008, .004), .003); G["cap"] = ("cap", *s.mesh())
@@ -419,7 +431,7 @@ def garments(fat=0., sleeves="short", skirt=False, vest=False, cap=False, old=Fa
         for q in (-1, 1): s2.fold((q*.09, .05, 1.02), (q*.3, 0, 1), 40, .009, .16); s2.fold((q*.08, -.08, 1.15), (q*.5, 0, 1), 34, .008, .18)
         G["vest"] = ("vest", *s2.mesh())
     for k, (m, v, fc) in list(G.items()):
-        b = ["head", "chest"] if k in ("head", "cap") else ["foreR", "handR", "foreL", "handL", "armR", "armL"] if k == "hands" else ["shinR", "footR", "shinL", "footL"] if k in ("shoes", "soles") else [x for x in BONES if x[:4] not in ("fore", "hand", "head") or (x[:4] == "fore" and sleeves == "long")] if k in ("shirt", "vest") else [x for x in BONES if x[:3] in ("pel", "thi", "shi", "spi")]
+        b = ["head", "chest"] if k in ("head", "cap") else ["chest"] if k == "collar" else ["foreR", "handR", "foreL", "handL", "armR", "armL"] if k == "hands" else ["shinR", "footR", "shinL", "footL"] if k in ("shoes", "soles") else [x for x in BONES if x[:4] not in ("fore", "hand", "head") or (x[:4] == "fore" and sleeves == "long")] if k in ("shirt", "vest") else [x for x in BONES if x[:3] in ("pel", "thi", "shi", "spi")]
         if k == "cap": Wt = np.eye(len(BONES), dtype=np.float32)[[BONES.index("head")]*len(v)]
         elif k == "head": Wt = np.zeros((len(v), len(BONES)), np.float32); t = np.clip((v[:, 2]-1.445)/.09, 0, 1); Wt[:, BONES.index("head")] = t; Wt[:, BONES.index("chest")] = 1-t
         else: Wt = weights(v, b)
@@ -431,11 +443,12 @@ def hair_mat(name, col):
     if name in _cache: return _cache[name]
     m, g = new_mat(name); r = g("ShaderNodeHairInfo").outputs["Random"]
     c = g.mix(r, (col[0]*.65, col[1]*.65, col[2]*.65, 1), (min(1, col[0]*1.35), min(1, col[1]*1.35), min(1, col[2]*1.35), 1))
+    if col[0] > .7: _cache[name] = out(m, g, pbsdf(g, col=c, rough=.55, sheen=.3)); return _cache[name]     # white hair needs dozens of bounces with the fibre shader
     _cache[name] = out(m, g, g("ShaderNodeBsdfHairPrincipled", {"Color": c, "Roughness": .32, "Radial Roughness": .45, "Random Roughness": .2}).outputs[0]); return _cache[name]
 _hair = {}
 def strands(style, seed=0):
     r = np.random.default_rng(seed+5); C = np.array((0, -.018, 1.676)); Rr = np.array((.0755, .097, .089)); n = {"long": 9000, "bun": 9000, "granny": 7500}.get(style, 11000); D = r.normal(size=(n*3, 3)); D /= np.linalg.norm(D, axis=1, keepdims=True)
-    front = D[:, 1] > .15; hl = np.where(front, .40+.10*np.abs(D[:, 0]), np.where(D[:, 1] > -.25, -.02+.5*np.maximum(0, D[:, 1]+.05), -.52)); hl = hl+r.normal(0, .03, len(hl)); D = D[D[:, 2] > hl]
+    front = D[:, 1] > .15; hl = np.where(front, .40+.10*np.abs(D[:, 0]), np.where(D[:, 1] > -.25, -.02+.5*np.maximum(0, D[:, 1]+.05), -.64)); hl = hl+r.normal(0, .03, len(hl)); D = D[D[:, 2] > hl]
     if style == "bald": D = D[(D[:, 2] < .42) & (D[:, 1] < .30)]
     D = D[:n]; n = len(D); K = 10; P = C+D*Rr*1.0; out_ = np.zeros((n, K, 3)); out_[:, 0] = P; part = .018
     L = {"short": .030, "bald": .012, "cap": .035, "long": .30, "bun": .15, "granny": .085}.get(style, .05); L = L*r.uniform(.75, 1.15, n)
@@ -451,6 +464,9 @@ def strands(style, seed=0):
         p = p+d*step[:, None]; q = (p-C)/Rr; m = np.linalg.norm(q, axis=1, keepdims=True); tg = 1+lift[:, None]/.09*min(1, k/3)+(.03 if style != "short" else .10*k/K); p = np.where(m < tg, C+q/m*tg*Rr, p)
         if style == "long": lo = p[:, 2] < 1.60; p[lo, 1] = np.minimum(p[lo, 1], .010-.02*r.random(lo.sum())); nk = np.hypot(p[:, 0], p[:, 1]+.02); bad = lo & (nk < .066); p[bad, 0] *= .066/np.maximum(nk[bad], .01)
         out_[:, k] = p
+    if style == "granny":                                         # a soft white set-and-curled perm
+        k_ = np.arange(K)/(K-1); ph = 14*k_[None]+(ci*1.7)[:, None]; puff = np.array((.020, .018, .026))*r.uniform(.45, 1.15, (n, 1)); nr = D/np.linalg.norm(D, axis=1, keepdims=True); tn = np.cross(nr, (0, .3, 1.)); tn /= np.linalg.norm(tn, axis=1, keepdims=True)+1e-6
+        out_ = out_[:, :1]+(out_-out_[:, :1])*.62+(nr*puff)[:, None]*np.sqrt(k_)[None, :, None]+(nr[:, None]*np.sin(ph)[..., None]+tn[:, None]*np.cos(ph)[..., None])*.0075*np.minimum(1, k_*3)[None, :, None]
     A = [out_.astype(np.float32)]
     if style in ("bun", "granny"):                                # coiled bun
         m = 2600; th = r.uniform(0, 6.28, m); ph = r.uniform(-1.2, 1.4, m); B = np.zeros((m, K, 3)); Rb = .040 if style == "bun" else .036
@@ -473,11 +489,11 @@ def RZ(a): c, s = math.cos(a), math.sin(a); return np.array([[c, -s, 0], [s, c, 
 SKINS = [(.56, .33, .235), (.42, .235, .15), (.25, .13, .078), (.105, .052, .032), (.60, .38, .285)]
 class Person:
     def __init__(s, shirt, pants, skin_=0, hair="short", haircol=(.03, .018, .010), fat=0., sleeves="short", scale=1., vest=None, skirt=False, glasses=False, shades=False, mouth=0., shoes=(.03, .03, .035), cap=None, fem=False, old=False, seed=0, beard=False):
-        G = garments(fat, sleeves, skirt, vest is not None, cap is not None, old, fem); s.root = ob("person", scale=scale); s.parts = []; s.scale = scale; s.head = ob("headbone", parent=s.root); s.grip = {k: ob("grip"+k, parent=s.root) for k in "RL"}
+        G = garments(fat, sleeves, skirt, vest is not None, cap is not None, old, fem, vest is None and shirt.name.split('.')[0] in _collared); s.root = ob("person", scale=scale); s.parts = []; s.scale = scale; s.old = old; s.head = ob("headbone", parent=s.root); s.grip = {k: ob("grip"+k, parent=s.root) for k in "RL"}
         mats = dict(skin=skin(f"skin{skin_}", SKINS[skin_]), shirt=shirt, pants=pants, vest=vest, shoes=flat("shoe%.2f" % sum(shoes), shoes, .45), sole=flat("sole", (.55, .54, .5) if sum(shoes) > .3 else (.02, .02, .02), .7), cap=cap)
         for k, (m, V, F, W) in G.items():
             me = mesh(k, V, F, mats[m]); a = me.attributes.new("rest", "FLOAT_VECTOR", "POINT"); a.data.foreach_set("vector", V.astype(np.float32).ravel()); o = ob(k, me, s.root); s.parts.append((o, np.c_[V, np.ones(len(V))].astype(np.float32), W))
-        g = Geo(); wht = flat("eyewhite", (.66, .62, .58), .08, var=.04, coat=1.); iris = flat("iris%d" % (seed % 3), ((.045, .022, .012), (.10, .16, .22), (.07, .09, .035))[seed % 3], .08, coat=1.); pup = flat("pupil", (.002, .002, .002), .05, coat=1.)
+        g = Geo(); wht = flat("eyewhite", (.40, .37, .34), .08, var=.04, coat=1.); iris = flat("iris%d" % (seed % 3), ((.045, .022, .012), (.10, .16, .22), (.07, .09, .035))[seed % 3], .08, coat=1.); pup = flat("pupil", (.002, .002, .002), .05, coat=1.)
         for q in (-1, 1):
             c = Vector((q*.031, .0725, 1.6495)); g.lathe([(.0150*math.sin(a), .0150*-math.cos(a)) for a in np.linspace(.01, math.pi-.01, 14)], c, wht, "y", 20); g.lathe([(.0060, .01385), (.0045, .01445), (.0027, .0149)], c, iris, "y", 18); g.lathe([(.0028, .0149), (.0001, .01525)], c, pup, "y", 12)
         if mouth: g.lathe([(.017*math.sin(a), .010*-math.cos(a)) for a in np.linspace(.01, math.pi-.01, 10)], (0, .0885, 1.573), flat("mouthin", (.035, .006, .006), .35), "y", 18)
@@ -497,6 +513,7 @@ class Person:
             r = np.eye(4); r[:3, :3] = R.get(b, np.eye(3)); j = np.array(J[b]); T = np.eye(4); T[:3, 3] = j; Ti = np.eye(4); Ti[:3, 3] = -j; M = T@r@Ti
             if PARENT[b] is None: q = np.eye(4); q[:3, 3] = root; G[b] = q@M
             else: G[b] = G[PARENT[b]]@M
+            if b == 'head' and s.old: q = np.eye(4); q[:3, 3] = (0, .026, -.040); G[b] = G[PARENT[b]]@q@M      # older people carry the head low and forward
         A = np.stack([G[b] for b in BONES])[:, :3, :].astype(np.float32)
         for o, V, W in s.parts:
             co = np.einsum("vb,bij,vj->vi", W, A, V, optimize=True); o.data.vertices.foreach_set("co", co.ravel()); o.data.update()
