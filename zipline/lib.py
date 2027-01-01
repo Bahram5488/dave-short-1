@@ -195,6 +195,7 @@ def hair_mesh(m,parent,style=0):
         for j in range(n): q=(j+1)%n; fs.append((i*n+j,(i+1)*n+j,(i+1)*n+q,i*n+q))
     o=mesh('hair',vs,fs,m,True,parent); o.scale=(.155,)*3
     return o
+CHARS=[]
 class Char:
     """Local frame: +x forward, +y left, +z up, origin between the feet. Pose with pose(), place with .root."""
     def __init__(s,name='dave',top=(.02,.30,.27),pants=(.10,.11,.17),shoe=(.72,.05,.03),hair=(.055,.022,.010),skin=(.80,.46,.32),style=0,pack=True,sc=1):
@@ -212,8 +213,9 @@ class Char:
             f=empty(R); ball((.045,0,.045),(.115,.048,.050),sh,f,20); ball((.0,0,.07),(.055,.046,.055),sh,f,16); ball((.045,0,.012),(.122,.053,.022),wh,f,20); s.foot.append(f)
         H=s.head=empty(R); s.skull=sculpt_head(sk,H)
         if style>=0: hair_mesh(hm,H,style)
+        s.tuft=[]; CHARS.append(s)
         if style==0:
-            for a,b in((-.02,.05),(.03,0),(.01,-.05)): Tube(5,hm,7,H).set([(a,b,.17),(a+.005,b*1.1,.205),(a+.025,b*1.3,.232),(a+.055,b*1.4,.243),(a+.08,b*1.5,.236)],[.022,.019,.014,.009,.002])
+            for a,b in((-.02,.05),(.03,0),(.01,-.05)): s.tuft.append(Tube(5,hm,7,H).set([(a,b,.17),(a+.005,b*1.1,.205),(a+.025,b*1.3,.232),(a+.055,b*1.4,.243),(a+.08,b*1.5,.236)],[.022,.019,.014,.009,.002]).o)
         for q in(-1,1):
             ball((-.005,q*.126,-.008),(.026,.016,.037),sk,H,16)
             ball((.124,q*.047,.014),(.024,.024,.027),mat('eye',(.9,.9,.88),.15),H,20)
@@ -221,7 +223,7 @@ class Char:
         s.lid=[ball((.121,q*.047,.016),(.028,.028,.030),sk,H,16) for q in(-1,1)]
         s.brow=[Tube(5,hm,8,H).set([(.147-.012*abs(j-1),q*(.024+.012*j),.060+.004*math.sin(j*.8)) for j in range(5)],[.003,.006,.0065,.005,.002]).o for q in(-1,1)]
         s.mouth=ball((.136,0,-.075),(.012,.03,.012),mat('mouth',(.16,.02,.02),.5),H,16)
-        s.smile=Tube(7,mat('lip',(.45,.14,.11),.5),8,H).set([(.147-.9*(y*y)*4,y,-.073+y*y*9) for y in np.linspace(-.036,.036,7)],[.002,.004,.0045,.0045,.0045,.004,.002]).o
+        s.smile=Tube(7,mat('smile',(.45,.14,.11),.5),8,H).set([(.147-.9*(y*y)*4,y,-.073+y*y*9) for y in np.linspace(-.036,.036,7)],[.002,.004,.0045,.0045,.0045,.004,.002]).o
         s.pack=None
         if pack:
             om=mat('pack',(.80,.28,.03),.7,bump=.2,bscale=60); s.pack=empty(R); ball((-.165,0,0),(.085,.13,.17),om,s.pack,24); ball((-.225,0,-.05),(.05,.095,.085),mat('pack2',(.62,.19,.02),.7),s.pack,20)

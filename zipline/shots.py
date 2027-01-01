@@ -202,6 +202,7 @@ def helmet(c):
     mesh('helm',[(r*math.cos(2*pi*j/n)*.198-.006,r*math.sin(2*pi*j/n)*.172,z*.175+.060) for r,z in pr for j in range(n)],[(i*n+j,(i+1)*n+j,(i+1)*n+(j+1)%n,i*n+(j+1)%n) for i in range(k-1) for j in range(n)],m,True,H).modifiers.new('s','SOLIDIFY').thickness=.014
     for y in(-.06,0,.06): Tube(12,mat('white',(.85,.84,.8),.45),8,H).set([(.200*math.cos(a)-.006,y*math.sin(a)+y*.3,.179*math.sin(a)+.062) for a in np.linspace(.35,pi-.3,12)],[(.010,.006)]*12)
     for q in(-1,1): Tube(6,mat('dark',(.03,.03,.035),.5),6,H).set([(.0,q*.158,.03),(.01,q*.150,-.04),(.03,q*.125,-.10),(.045,q*.08,-.145),(.05,q*.03,-.160),(.05,0,-.162)],.006)
+    for o in c.tuft: o.hide_render=True      # the quiff would poke through the shell
     return H
 def harness(c):
     m=mat('harn',(.05,.20,.55),.6); R=c.root; out=[]
@@ -213,7 +214,9 @@ def s_helmet():
     def up(t):
         a=back(t,49.75,50.1); b=lin(t,50.3,50.62); q=max(0,t-50.62); sq=.05*math.exp(-9*q)*math.cos(20*q)*(q>0)
         for o in hn: o.hide_render=t<49.75; o.scale=(mix(1.7,1,a),mix(1.7,1,a),1)
-        he.location=(0,0,(1-b*b)*.9); he.scale=(1,1,1); u=ss(t,50.85,51.15); d.pose(pz=.755-sq,brow=.9-.5*ss(t,50.6,50.8),hy=-.15,hp=-.28*(1-b)+.05,mouth=.6*u,hr=V((.10,-.26,.72))*(1-u)+V((.27,-.22,1.18))*u,eyes=-.2,lids=0); d.put(TX+.25,1.4,4.25,-42); tr.put(TX+.9,YZ,sagz(TX+.9,A,(24,4.6),None,.15)+.03,slope=-.08)
+        he.location=(0,0,(1-b*b)*.9)
+        for o in d.tuft: o.hide_render=b>.96
+        he.scale=(1,1,1); u=ss(t,50.85,51.15); d.pose(pz=.755-sq,brow=.9-.5*ss(t,50.6,50.8),hy=-.15,hp=-.28*(1-b)+.05,mouth=.6*u,hr=V((.10,-.26,.72))*(1-u)+V((.27,-.22,1.18))*u,eyes=-.2,lids=0); d.put(TX+.25,1.4,4.25,-42); tr.put(TX+.9,YZ,sagz(TX+.9,A,(24,4.6),None,.15)+.03,slope=-.08)
         cam(TX+.28,mix(5.15,5.38,ss(t,50,50.6)),mix(2.1,1.5,ss(t,50,50.6)),yaw=-10,pitch=3)
     return up
 KC=[((.62,.16,.05),(.07,.09,.17),(.02,.012,.01),(.36,.18,.11),1),((.50,.07,.22),(.10,.13,.25),(.30,.12,.03),(.82,.50,.36),2),((.70,.48,.05),(.16,.10,.07),(.015,.01,.01),(.62,.36,.22),1),((.16,.30,.58),(.20,.17,.13),(.42,.24,.07),(.84,.52,.40),1)]
