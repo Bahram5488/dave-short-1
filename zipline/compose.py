@@ -54,7 +54,7 @@ font=ImageFont.truetype(H+'/Nunito-Black.ttf',92); small=ImageFont.truetype(H+'/
 def caption(txt,fnt,sw):
     b=ImageDraw.Draw(Image.new('L',(1,1))).textbbox((0,0),txt,font=fnt,stroke_width=sw); im=Image.new('RGBA',(b[2]-b[0]+40,b[3]-b[1]+40)); o=(20-b[0],20-b[1]); sh=Image.new('RGBA',im.size); ImageDraw.Draw(sh).text((o[0],o[1]+5),txt,font=fnt,fill=(5,8,25,200),stroke_width=sw,stroke_fill=(5,8,25,200)); im=Image.alpha_composite(im,sh.filter(ImageFilter.GaussianBlur(5)))
     ImageDraw.Draw(im).text(o,txt,font=fnt,fill='white',stroke_width=sw,stroke_fill=(10,14,38)); return im
-ws=W['words']; C=[caption(w.strip('.,').capitalize(),font,10) for w,_,_ in ws]; note=caption("Don't try this at home",small,5)
+ws=W['words']; C=[caption(w.strip('.,!').capitalize(),font,10) for w,_,_ in ws]; note=caption("Don't try this at home",small,5)
 files=sorted(f for f in os.listdir(fr) if f.endswith('.png') and '.tmp' not in f)
 p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','1080x1920','-r',str(FPS),'-i','-','-i',out+'.wav','-c:v','libx264','-preset','slow','-crf','20','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:a','aac','-b:a','192k','-movflags','+faststart','-t',str(D),out],stdin=subprocess.PIPE)
 for f in files:
