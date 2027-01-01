@@ -56,7 +56,7 @@ def caption(txt,fnt,sw):
     ImageDraw.Draw(im).text(o,txt,font=fnt,fill='white',stroke_width=sw,stroke_fill=(10,14,38)); return im
 ws=W['words']; C=[caption(w.strip('.,').capitalize(),font,10) for w,_,_ in ws]; note=caption("Don't try this at home",small,5)
 files=sorted(f for f in os.listdir(fr) if f.endswith('.png') and '.tmp' not in f)
-p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','1080x1920','-r',str(FPS),'-i','-','-i',out+'.wav','-c:v','libx264','-preset','slow','-crf','17','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:a','aac','-b:a','192k','-movflags','+faststart','-t',str(D),out],stdin=subprocess.PIPE)
+p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','1080x1920','-r',str(FPS),'-i','-','-i',out+'.wav','-c:v','libx264','-preset','slow','-crf','20','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:a','aac','-b:a','192k','-movflags','+faststart','-t',str(D),out],stdin=subprocess.PIPE)
 for f in files:
     n=int(f[1:6]); t=n/FPS; im=Image.open(os.path.join(fr,f)).convert('RGB').resize((1080,1920),Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.6,45,2))
     i=max([k for k,w in enumerate(ws) if w[1]<=t+.02] or [0]); c=C[i]; a=t-ws[i][1]
