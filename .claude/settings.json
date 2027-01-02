@@ -1,0 +1,261 @@
+{
+  "env": {
+    "DO_NOT_TRACK": "1"
+  },
+  "enabledPlugins": {
+    "ui-ux-pro-max@ui-ux-pro-max-skill": true,
+    "taste-skill@taste-skill": true,
+    "impeccable@impeccable": true,
+    "archify@archify": true,
+    "understand-anything@understand-anything": true,
+    "agent-reach@agent-reach": true,
+    "last30days@last30days-skill": true,
+    "graphify@graphify": true,
+    "firecrawl@firecrawl": true,
+    "exa@exa": true,
+    "document-skills@anthropic-agent-skills": true,
+    "example-skills@anthropic-agent-skills": true,
+    "productivity@knowledge-work-plugins": true,
+    "enterprise-search@knowledge-work-plugins": true,
+    "cowork-plugin-management@knowledge-work-plugins": true,
+    "sales@knowledge-work-plugins": true,
+    "finance@knowledge-work-plugins": true,
+    "data@knowledge-work-plugins": true,
+    "legal@knowledge-work-plugins": true,
+    "marketing@knowledge-work-plugins": true,
+    "customer-support@knowledge-work-plugins": true,
+    "product-management@knowledge-work-plugins": true,
+    "bio-research@knowledge-work-plugins": true,
+    "engineering@knowledge-work-plugins": true,
+    "human-resources@knowledge-work-plugins": true,
+    "design@knowledge-work-plugins": true,
+    "operations@knowledge-work-plugins": true,
+    "small-business@knowledge-work-plugins": true,
+    "pdf-viewer@knowledge-work-plugins": true,
+    "caveman@caveman": true,
+    "claude-mem@thedotmack": true,
+    "claude-seo@agricidaniel-claude-seo": true,
+    "claude-blog@agricidaniel-blog": true,
+    "open-seo-mcp-skills@ryze-open-seo": true,
+    "marketing-skills@marketingskills": true,
+    "humanizer@humanizer": true,
+    "resend@resend-skills": true,
+    "claude-ads@ai-marketing-hub-claude-ads": true,
+    "social-media-skills@social-media-skills": true,
+    "hyperframes@hyperframes": true,
+    "ghost-editor@ghost-editor": true,
+    "n8n-mcp-skills@n8n-mcp-skills": true,
+    "stripe@stripe-marketplace": true,
+    "product-strategy@wondelai-skills": true,
+    "ux-design@wondelai-skills": true,
+    "marketing-cro@wondelai-skills": true,
+    "sales-influence@wondelai-skills": true,
+    "product-innovation@wondelai-skills": true,
+    "strategy-growth@wondelai-skills": true,
+    "team-motivation@wondelai-skills": true,
+    "code-craftsmanship@wondelai-skills": true,
+    "systems-architecture@wondelai-skills": true,
+    "metaskills@wondelai-skills": true,
+    "ponytail@ponytail": true,
+    "superpowers@superpowers-dev": true,
+    "context7@context7-marketplace": true,
+    "repomix-mcp@repomix": true,
+    "repomix-commands@repomix": true,
+    "repomix-explorer@repomix": true,
+    "blender-skills@blender-skills": true
+  },
+  "extraKnownMarketplaces": {
+    "ui-ux-pro-max-skill": {
+      "source": {
+        "source": "github",
+        "repo": "nextlevelbuilder/ui-ux-pro-max-skill"
+      }
+    },
+    "taste-skill": {
+      "source": {
+        "source": "github",
+        "repo": "Leonxlnx/taste-skill"
+      }
+    },
+    "impeccable": {
+      "source": {
+        "source": "github",
+        "repo": "pbakaus/impeccable"
+      }
+    },
+    "archify": {
+      "source": {
+        "source": "github",
+        "repo": "tt-a1i/archify"
+      }
+    },
+    "understand-anything": {
+      "source": {
+        "source": "github",
+        "repo": "KnowifyLab/Understand-Anything"
+      }
+    },
+    "agent-reach": {
+      "source": {
+        "source": "github",
+        "repo": "Panniantong/Agent-Reach"
+      }
+    },
+    "last30days-skill": {
+      "source": {
+        "source": "github",
+        "repo": "mvanhorn/last30days-skill"
+      }
+    },
+    "graphify": {
+      "source": {
+        "source": "github",
+        "repo": "Graphify-Labs/graphify"
+      }
+    },
+    "firecrawl": {
+      "source": {
+        "source": "github",
+        "repo": "firecrawl/firecrawl-claude-plugin"
+      }
+    },
+    "exa": {
+      "source": {
+        "source": "github",
+        "repo": "exa-labs/exa-mcp-server"
+      }
+    },
+    "anthropic-agent-skills": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/skills"
+      }
+    },
+    "knowledge-work-plugins": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/knowledge-work-plugins"
+      }
+    },
+    "caveman": {
+      "source": {
+        "source": "github",
+        "repo": "JuliusBrussee/caveman"
+      }
+    },
+    "thedotmack": {
+      "source": {
+        "source": "github",
+        "repo": "thedotmack/claude-mem"
+      }
+    },
+    "agricidaniel-claude-seo": {
+      "source": {
+        "source": "github",
+        "repo": "AgriciDaniel/claude-seo"
+      }
+    },
+    "agricidaniel-blog": {
+      "source": {
+        "source": "github",
+        "repo": "AgriciDaniel/claude-blog"
+      }
+    },
+    "ryze-open-seo": {
+      "source": {
+        "source": "github",
+        "repo": "Ryze-AI-Adgent/open-seo-mcp-claude-skills"
+      }
+    },
+    "marketingskills": {
+      "source": {
+        "source": "github",
+        "repo": "coreyhaines31/marketingskills"
+      }
+    },
+    "humanizer": {
+      "source": {
+        "source": "github",
+        "repo": "blader/humanizer"
+      }
+    },
+    "resend-skills": {
+      "source": {
+        "source": "github",
+        "repo": "resend/resend-skills"
+      }
+    },
+    "ai-marketing-hub-claude-ads": {
+      "source": {
+        "source": "github",
+        "repo": "AgriciDaniel/claude-ads"
+      }
+    },
+    "social-media-skills": {
+      "source": {
+        "source": "github",
+        "repo": "charlie947/social-media-skills"
+      }
+    },
+    "hyperframes": {
+      "source": {
+        "source": "github",
+        "repo": "heygen-com/hyperframes"
+      }
+    },
+    "ghost-editor": {
+      "source": {
+        "source": "github",
+        "repo": "kurbaitaev/ghost-editor"
+      }
+    },
+    "n8n-mcp-skills": {
+      "source": {
+        "source": "github",
+        "repo": "czlonkowski/n8n-skills"
+      }
+    },
+    "stripe-marketplace": {
+      "source": {
+        "source": "github",
+        "repo": "stripe/ai"
+      }
+    },
+    "wondelai-skills": {
+      "source": {
+        "source": "github",
+        "repo": "wondelai/skills"
+      }
+    },
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    },
+    "superpowers-dev": {
+      "source": {
+        "source": "github",
+        "repo": "obra/superpowers"
+      }
+    },
+    "context7-marketplace": {
+      "source": {
+        "source": "github",
+        "repo": "upstash/context7"
+      }
+    },
+    "repomix": {
+      "source": {
+        "source": "github",
+        "repo": "yamadashy/repomix"
+      }
+    },
+    "blender-skills": {
+      "source": {
+        "source": "github",
+        "repo": "arjun988/blender-skills"
+      }
+    }
+  }
+}

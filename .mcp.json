@@ -1,0 +1,27 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest", "--headless", "--isolated", "--no-sandbox", "--executable-path", "${PLAYWRIGHT_CHROMIUM:-/opt/pw-browsers/chromium}"]
+    },
+    "meta-ads": { "type": "http", "url": "https://mcp.facebook.com/ads" },
+    "google-ads": {
+      "command": "uvx",
+      "args": ["google-ads-mcp"],
+      "env": {
+        "GOOGLE_APPLICATION_CREDENTIALS": "${GOOGLE_ADS_CREDENTIALS_FILE:-}",
+        "GOOGLE_CLOUD_PROJECT": "${GOOGLE_CLOUD_PROJECT:-}",
+        "GOOGLE_ADS_DEVELOPER_TOKEN": "${GOOGLE_ADS_DEVELOPER_TOKEN:-}"
+      }
+    },
+    "facebook-ads": {
+      "command": "uv",
+      "args": ["run", "--no-project", "--with-requirements", ".claude/mcp/gomarble-facebook-ads/requirements.txt", "python", ".claude/mcp/gomarble-facebook-ads/server.py", "--fb-token", "${META_ACCESS_TOKEN:-}"]
+    },
+    "search-console": {
+      "command": "uvx",
+      "args": ["mcp-search-console"],
+      "env": { "GSC_OAUTH_CLIENT_SECRETS_FILE": "${GSC_OAUTH_CLIENT_SECRETS_FILE:-}" }
+    }
+  }
+}
