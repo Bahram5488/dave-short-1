@@ -1,0 +1,1 @@
+curl -s -X POST "https://api.elevenlabs.io/v1/text-to-speech/$1/with-timestamps?output_format=mp3_44100_128" -H 'xi-api-key: dummy' -H 'content-type: application/json' -d @$2 -o $3 -w '%{http_code} %{size_download}\n'
